@@ -10,3 +10,10 @@
 - Verification: manual review covered request execution, import, generation, assertions, diagnosis, comparison/export and repeatable demo. git diff --check passed with line-ending warnings. No application tests exist. No runtime or security behaviors were verified.
 - Participant decisions: none recorded. Changes remain uncommitted. No PR or CI run.
 - Next: U2 participant review of the proposed defaults before architecture work. Live model, budget and public hosting remain unresolved.
+
+## U2 — participant approval (ChatGPT, following U1)
+
+- After reviewing the U1 decisions, the participant replied: “proceed as you recommeded”.
+- Approved: single synthetic-data project; OpenAPI 3.0.x GET/POST subset; proposed request/resource limits; mock AI initially with live calls disabled until model and budget are separately approved; PostgreSQL-backed local history and JSON export; Docker Compose release first with hosting deferred.
+- The earlier U1 changes were subsequently committed in [13ab28a](https://github.com/YashKumar14/api-doctor/commit/13ab28a6871fa8a769967a1c1a1a0a41019eb63a). This addition records participant approval via ChatGPT, not another Codex IDE session.
+- Next: P1 architecture, API contracts, data model, security design and implementation milestones. No runtime or application tests have been executed.
