@@ -1,0 +1,28 @@
+# Codex evidence pack
+
+This directory tracks genuine Build with Codex lifecycle evidence. The setup documents were drafted through ChatGPT and written to GitHub; they do not prove a Codex VS Code session. Record the actual sessions as they occur.
+
+| Stage | Planned file | Status |
+|---|---|---|
+| Understand | 01-understand.md | Pending |
+| Plan | 02-plan.md | Pending |
+| Build | 03-build.md | Pending |
+| Test | 04-test.md | Pending |
+| Review | 05-review.md | Pending |
+| Document | 06-document.md | Pending |
+| Ship | 07-ship.md | Pending |
+| Automate | 08-automate.md | Pending |
+
+## Record template
+- Date / stage / task ID
+- Goal and input context
+- Codex interface and exact displayed model (unknown if not available)
+- Capability actually used (e.g. IDE edit, terminal, review)
+- Actual prompt or sanitized transcript/summary
+- Output and changes
+- Participant decisions and corrections
+- Checks performed, commands and real results; unresolved blockers
+- Related commit SHA, PR, issue, CI run or sanitized screenshot link
+- Next step
+
+Capture evidence when the work occurs. Sanitise any secrets or private data; never backdate, invent transcripts, models, test results or usage. Keep the published evidence accessible with the release. Update this index as stages are genuinely completed.
