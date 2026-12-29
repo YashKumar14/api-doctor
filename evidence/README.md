@@ -4,7 +4,7 @@ This directory tracks genuine Build with Codex lifecycle evidence. The setup doc
 
 | Stage | Planned file | Status |
 |---|---|---|
-| Understand | 01-understand.md | Pending |
+| Understand | [01-understand.md](01-understand.md) | U1 recorded, U2 pending |
 | Plan | 02-plan.md | Pending |
 | Build | 03-build.md | Pending |
 | Test | 04-test.md | Pending |
