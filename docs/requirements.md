@@ -1,6 +1,6 @@
-# API Doctor MVP requirements for participant review
+# API Doctor MVP requirements — approved
 
-Backend and full-stack developers and QA engineers need to reproduce REST failures, check an OpenAPI contract and spot regressions. The public demo uses synthetic data and approved operations only. All defaults below await U2 approval.
+Backend and full-stack developers and QA engineers need to reproduce REST failures, check an OpenAPI contract and spot regressions. The public demo uses synthetic data and approved operations only. The participant approved the six MVP defaults in U2 after the Codex requirements review.
 
 ## User stories and acceptance checks
 
@@ -22,15 +22,17 @@ Backend and full-stack developers and QA engineers need to reproduce REST failur
 - **Untrusted content.** Treat specs, bodies and model output as data. Test instruction-like text and malformed generated cases. Reject invalid output before saving or executing and render text without executing markup.
 - **Usability and reproducibility.** Complete the demo by keyboard with labeled controls, visible focus and text errors and verdicts. Document API behavior and setup. CI must run automated core workflow and rejection tests with mocked model calls and no live keys.
 
-## Decisions for U2
+## U2 — approved MVP defaults
 
-| Topic | Proposed default | Trade-off or unresolved question |
+| Topic | Approved default | Trade-off or unresolved question |
 |---|---|---|
 | Scope | One local project, synthetic fixtures only. Defer multi-project support, vector retrieval, function calling, MCP and orchestration. | Direct operation lookup keeps the demo small. No load testing, multi-tenancy, arbitrary proxying or production changes. |
 | Contract | OpenAPI 3.0.x JSON/YAML, GET and POST, JSON bodies, basic objects, arrays, scalar types, required fields, enums and numeric bounds. Only acyclic local schema references under components/schemas. Reject unsupported constructs explicitly. | Excludes 3.1, composed schemas and recursive models. Confirm fixture coverage before Plan. |
 | Limits | 1 MiB each for spec and decoded response, 64 KiB request body, 5 seconds total per request, 2 concurrent executions and 30 starts per minute per demo instance. Cap nesting at 32 and expanded schema nodes at 10,000. | Conservative proposals for small fixtures. Shared limits can delay other users. No performance measurement yet. |
 | AI and cost | Default to labeled mock output. Allow opt-in OpenAI generation and diagnosis with validated structured output. Keep live spending at zero until a model and enforceable budget are approved. | Mock runs verify workflow only. Confirm live model and cap separately before enabling. |
-| History and export | Retain sanitized local runs until manual reset and export JSON. | Reset loses baselines. Public history isolation and expiry need approval before hosting. |
+| History and export | Retain sanitized local runs in PostgreSQL until manual reset and export JSON. | Reset loses baselines. Public history isolation and expiry need approval before hosting. |
 | Delivery | Reproducible Docker Compose release first. Defer public hosting. | Plan must resolve demo network isolation and verify release requirements before shipping. |
 
 Architecture, API contracts and relationships among project, specification, operation, case, run, assertion result and optional analysis belong to Plan after approval.
+
+The approved defaults do not authorize paid AI calls or public hosting. The Plan stage must resolve the implementation details and document a safe synthetic demo transport and isolation approach, with no user-controlled destinations.
