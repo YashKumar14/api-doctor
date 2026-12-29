@@ -1,0 +1,124 @@
+# API Doctor architecture for review
+
+P1 design against the [approved requirements](requirements.md). One local project, one operator and synthetic data. This document proposes interfaces and tests. Implementation awaits review.
+
+## Boundaries and deployment
+
+| Component | Owns | Boundary |
+|---|---|---|
+| frontend/ | React, TypeScript, Vite and Tailwind views for import, request editing, review, history and comparison | Use generated API types, accessible forms and text-only evidence. Keep drafts in memory. Never contact the target directly. |
+| backend/api | FastAPI routes, strict Pydantic wire types, orchestration, admission limits | Serve built UI and /api/v1 on the same loopback origin. Validate Host and Origin, require JSON for mutations except spec upload, reject cross-origin writes and disable permissive CORS. |
+| backend/contracts | Bounded parser, normalized operations, local reference resolution and response validation | No URL loader. Map imported operations to a compiled fixture registry by exact method and path. Unmatched operations are view-only. |
+| backend/execution | Admission, worker protocol, monotonic deadline and response capture | Accept only a typed fixture key and validated input. No database credentials inside workers. |
+| demo-api/ | Standalone FastAPI fixture package loaded inside each worker | No listening HTTP port. Variant comes from the run envelope, never a global toggle. |
+| backend/assertions | Pure checks over immutable contract, case and complete response | No model, database, clock access or network. Elapsed time supplied by executor. |
+| backend/privacy and backend/analysis | Safe evidence projection, mock suggestions and diagnosis | Only sanitized typed projections cross into analysis. No dispatch or verdict mutation capability. |
+| backend/storage | SQLAlchemy repositories, transactions, comparisons and JSON export | PostgreSQL holds sanitized snapshots. Alembic owns schema changes. |
+
+### Transport decision and threat model
+
+Compose publishes only the API on host loopback. Keep PostgreSQL on an internal backend network without published ports. Use two single-job worker slots with network_mode set to none, each reached through its own shared Unix socket volume. The worker listens on that socket alone. Mount only the required socket volume and read-only fixture code, drop capabilities, run unprivileged and exclude host sockets, secrets and database volumes. Use a bounded length-prefixed JSON protocol with strict types in both directions. No generic proxy or caller-supplied socket path.
+
+Each worker maps an enum to a fixed route, builds the request against a constant synthetic origin and calls the fixture through an in-process ASGI adapter. Use HTTPX request construction with environment proxies disabled and redirects off. Count response chunks at ASGI send before any buffering. Accept identity encoding only. Reject excess bytes immediately. No TCP transport fallback. Treat 3xx as a response and discard Location. Never consult DNS, spec servers, forwarded hosts or absolute URLs. Deny network socket creation for IPv4 and IPv6 in worker sandbox policy as defense in depth. Fail readiness if isolation or the socket handshake fails.
+
+This design adds socket setup and Linux container requirements. It measures fixture execution plus local IPC, excluding real network latency. It avoids an exception for private container addresses. Before B1 acceptance, demonstrate socket permissions, denied IP sockets and recovery from a killed worker on Docker Desktop or Linux. A failed isolation check disables execution.
+
+| Risk | Control and failure behavior |
+|---|---|
+| Untrusted contract | Stream at most 1 MiB. Use safe JSON/YAML parsing with depth 32, reject duplicate keys, YAML aliases, custom tags and cycles. Count expanded schema occurrences before materialization, stop above 10,000. Resolve only local components/schemas pointers, including checks on unused definitions. Reject unsupported validation keywords with a pointer. Commit only after full validation. |
+| Target substitution | Validate at save, dispatch and worker entry. Allow typed parameters only, encode values once, reject unknown headers, path overrides and origin changes. Imported examples and servers never supply executable values. |
+| Exhaustion | One API process per instance atomically reserves one of two slots and a start in a rolling 60-second window of 30. Reject excess immediately. Bound request body to 64 KiB serialized UTF-8 and decoded response to 1 MiB. Apply a 5-second total dispatch deadline. Cancel and recycle stuck workers before reuse. |
+| Leakage | Accept only fixture-approved field names and safe synthetic values for saved cases. Reject credentials, cookies and unknown sensitive inputs. Strip examples, free text and extensions from imported projections. Keep raw bodies transient. Project known safe fields before storage, display, export or model use. Omit uncertain values. Log only request ID, route template, outcome and timing. Suppress raw validation errors and access query strings. |
+| Prompt or markup injection | Treat all strings as data. Render escaped text, validate model output against closed schemas and allowed evidence references. No HTML, tools or model-directed calls. |
+
+## Fixture and execution flow
+
+1. Import equivalent OpenAPI 3.0.x JSON or YAML. Support GET and POST, JSON bodies, object properties, arrays, scalar types, required fields, enums and numeric bounds. Normalize to a typed tree. Preserve required names and bounds when resolving acyclic references. Reject unsupported constructs atomically.
+2. Bundle GET /items/{id} with integer id and 200/404, plus POST /items with integer quantity ≥ 1 and 200/400. Success requires integer id and quantity. Errors require a code from a fixed enum. Support optional boolean query verbose and header X-Demo-Mode with value compact or full. The missingField variant omits quantity on POST success. These are planned fixtures.
+3. Select an operation. Generate or manually edit a draft, save a revision, then explicitly run. A manual Send may create a case with no checks and record an unchecked response. Enforce transport constraints independently of input schema validity so quantity 0 can reach the fixture.
+4. Load the pinned revision, verify registry compatibility, reserve capacity and time from dispatch through final body read using a monotonic clock. Validate the worker reply. Release capacity on every exit after worker cleanup. Never retry a POST automatically.
+5. Evaluate checks in memory, project safe evidence, then atomically save run and results before returning. If storage fails, report that history was not saved. Never imply that the fixture did not run.
+6. Select a stored baseline and rerun the same revision with missingField. Compare by revision, operation and specification identity. Variant is run context. Export the same comparison object shown by the UI.
+
+## Data model
+
+~~~mermaid
+erDiagram
+    PROJECT ||--o{ SPECIFICATION : owns
+    SPECIFICATION ||--|{ OPERATION : defines
+    OPERATION ||--o{ TEST_CASE : supports
+    TEST_CASE ||--|{ REVISION : versions
+    REVISION ||--o{ RUN : executes
+    RUN ||--o{ ASSERTION_RESULT : records
+    RUN ||--o| ANALYSIS : explains
+~~~
+
+Use UUID primary keys, non-null parent foreign keys and UTC creation times. Seed one project. Specifications are immutable normalized snapshots. Enforce unique (specification, method, path), (case, revisionNumber) and (run, checkIndex). Revisions hold ordered checks and sanitized request JSON. Edits append a revision under a case lock. Reject stale edits. Store variant, elapsed microseconds, nullable status, safe body, error code and verdict on each run. Results retain expected, observed and outcome by check index. Analysis has a unique run reference and source label. Compute comparisons on demand. Keep history across restarts until explicit local reset.
+
+## HTTP contract
+
+All routes under /api/v1. JSON unless indicated. IDs in paths are UUIDs. POST returns 201 for creation and 200 for computation. Types below describe wire values using TypeScript notation. Reject extra keys and coercion. JSON means a finite JSON value, UUID and Pointer are strings validated as UUID and JSON Pointer respectively. Map means a string-keyed JSON object.
+
+~~~ts
+type Operation = { id: UUID, specId: UUID, method: "GET"|"POST", path: string,
+                   executable: boolean, contract: Map }
+type Input = { path: Map, query: Map, headers: Record<string,string>, body?: JSON }
+type Check = { kind: "status", equals: number } | { kind: "schema" }
+           | { kind: "field", pointer: Pointer, equals: JSON }
+           | { kind: "latency", maxMs: number }
+type Draft = { operationId: UUID, input: Input, checks: Check[] }
+type Revision = Draft & { caseId: UUID, revisionId: UUID, revisionNumber: number }
+type Suggestions = { source: "mock"|"live", cases: {
+  category: "positive"|"negative"|"boundary", draft: Draft }[] }
+type Result = { index: number, passed: boolean, expected: JSON, actual: JSON,
+                reason?: string }
+type Run = { id: UUID, revisionId: UUID, variant: "normal"|"missingField",
+  createdAt: string, elapsedMs: number, status: number|null, safeBody?: JSON,
+  verdict: "pass"|"fail"|"error"|"unchecked", results: Result[],
+  error?: "timeout"|"transport"|"response_limit"|"encoding" }
+type Diagnosis = { runId: UUID, source: "mock"|"live"|"fallback",
+  observations: Result[], contractExcerpt: Map, hypotheses: string[], nextSteps: string[] }
+type Comparison = { baseline: Run, current: Run, regression: boolean,
+  statusChanged: boolean, schemaChanged: boolean|null, changedChecks: number[] }
+type Problem = { code: string, message: string, requestId: UUID, pointer?: Pointer }
+~~~
+
+| Route | Input | Success |
+|---|---|---|
+| POST /specs | Raw application/json or application/yaml | 201 {specId: UUID, operations: Operation[]} |
+| GET /specs/{id} | None | {specId: UUID, operations: Operation[]} |
+| POST /suggestions | {operationId: UUID} | 200 Suggestions |
+| POST /cases | Draft | 201 Revision |
+| GET /cases | None | Revision[] of latest versions |
+| POST /cases/{id}/revisions | {baseRevisionId: UUID, draft: Draft} | 201 Revision, same operation |
+| GET /revisions/{id} | None | Revision |
+| POST /runs | {revisionId: UUID, variant: "normal" or "missingField"} | 201 Run including completed execution errors |
+| GET /runs | caseId UUID, optional cursor UUID | {items: Run[], next: UUID or null}, newest 50 first |
+| GET /runs/{id} | None | Run |
+| POST /runs/{id}/diagnosis | Empty object | 200 Diagnosis for a failed run, reuse saved analysis |
+| GET /comparison | baselineId and currentId UUIDs | Comparison, add download=true for JSON attachment |
+
+Return Problem for API failures. Use 400 malformed input, 404 unknown ID, 409 stale revision or incomparable runs, 413 oversized input, 422 unsupported contract or invalid case, 429 capacity or rate exceeded with Retry-After, 503 unavailable worker, storage or generation, and 500 unexpected failure. Fixture status lives inside Run. No invented HTTP status on transport failure.
+
+## Verdicts and AI
+
+Evaluate every check independently on a complete response. Match integer status exactly. Select the schema for the actual status and JSON media type. Missing schema, invalid JSON or a missing required field fails schema validation. Field equality uses JSON Pointer and structural equality with no coercion, unordered object keys and ordered arrays. Missing differs from null. Compare elapsed microseconds to maxMs × 1,000 inclusively before display rounding. Require nonnegative integer thresholds. Any failed check fails the run. Zero checks yields unchecked. Incomplete execution yields error with no evaluated checks.
+
+Only pass to fail sets regression. Report errors separately. Compare aligned check outcomes and safe evidence by index, and compare schema check outcomes separately (null if absent or unevaluated). Reject different revisions even if their text matches.
+
+Mock generation reads the selected normalized operation and proposes 2, 0 and 1 for quantity with expected 200, 400 and 200 plus schema checks. Validate category coverage, operation identity, input policy and checks before showing labeled editable drafts. Discard without persistence. Invalid suggestions leave manual editing available. Diagnosis takes only failed results and a safe contract excerpt. Server constructs observations. The provider supplies only hypotheses and actionable next steps. Invalid or unavailable output falls back to deterministic evidence and a field or status inspection step. Keep live OpenAI disabled with zero spend pending model selection and enforceable budget approval. No public hosting until access, retention and isolation are reviewed.
+
+## Delivery and verification plan
+
+| Milestone | Acceptance gate |
+|---|---|
+| B1 through Jan 1 | Scaffold UI, backend and worker. Use a seeded synthetic operation and in-memory repository for one end-to-end request. Document real commands and prove isolation before enabling Send. |
+| Jan 2–8 | Add Alembic baseline, seed project, import, cases, execution, checks and history. Test fresh upgrade, rollback on disposable data, re-upgrade, restart persistence, foreign keys and atomic rejection against PostgreSQL. Run migrations once before API readiness. Back up before later upgrades and restore on destructive failure. |
+| Jan 9–15 | Add mock generation, diagnosis, comparison and export. Review security and run end-to-end tests. |
+| Jan 16–22 | Verify clean-clone Compose setup, migrations, reset instructions, API docs, CI and release smoke test. Preserve evidence for each stage. |
+
+- U1.1–2, pytest integration: exercise 404, timeout, worker loss, equivalent imports, unsupported references and no partial writes. Verify no IP traffic for redirects, injected hosts, private or metadata targets and changed DNS. Test all approved caps exactly at and just beyond each limit using a controlled clock and concurrent jobs.
+- U1.3–5, pytest and Vitest/React Testing Library: preserve invalid quantity, reject malformed suggestions, ensure editing never dispatches, exercise every verdict including missing versus null and threshold equality. Seed secret markers in headers, cookies, query, payloads and examples. Inspect all sinks including failure logs and mock inputs.
+- U1.6–7, Playwright and PostgreSQL: keyboard-only import, generate, edit, run, restart, switch variant, fail schema, diagnose, compare and verify downloaded JSON. Reject edited baselines. Reset and repeat. GitHub Actions should lint, typecheck, test and build with mock AI only.
+
+Review requested for worker isolation, revision identity, transport error semantics and the staged storage rollout before B1.

@@ -11,7 +11,8 @@ Last updated: 2026-12-29 (IST date). Target submission: 2027-01-23.
 ## Current stage: Plan
 - [x] U1 — Reviewed MVP stories, risks, acceptance checks and proposed defaults. See [Understand evidence](evidence/01-understand.md).
 - [x] U2 — Participant approved all six MVP defaults. See [approved requirements](docs/requirements.md) and [approval evidence](evidence/01-understand.md).
-- [ ] **P1 — Next task:** In Codex VS Code, draft `docs/architecture.md` with module boundaries, ER diagram/entity relationships, API contracts and typed request/response schemas, execution and AI flows, deterministic assertion rules, threat model and safe synthetic demo network/transport isolation, error handling, migration and test plan, and implementation milestones. Explain trade-offs and flag unresolved choices (live AI model/budget and public hosting remain deferred). Update `evidence/02-plan.md`, this tracker and the evidence index with actual work and checks. Present the architecture for participant review before writing application code.
+- [x] P1 — Drafted [architecture](docs/architecture.md) and [Plan evidence](evidence/02-plan.md) for review.
+- [ ] **Next task — Participant review:** Approve or revise the architecture before B1.
 - [ ] B1 — Scaffold frontend/backend/demo, add test commands and execute one request.
 - [ ] Remaining MVP implementation, testing, review, documentation, shipping and automation.
 
@@ -24,3 +25,5 @@ Date | Task | Change | Verification | Evidence/commit/PR links | Next step/block
 2026-12-29 | U1 | Refined requirements and documented trade-offs | Manual scope review and git diff --check | [Evidence](evidence/01-understand.md) | U2 participant approval before P1
 
 2026-12-29 | U2 | Participant approved six MVP defaults via ChatGPT | Approval recorded in requirements and Understand evidence | [Evidence](evidence/01-understand.md) | P1 architecture review before implementation
+
+2026-12-29 | P1 | Architecture and typed contracts drafted | Documentation checks and manual review | [Evidence](evidence/02-plan.md) | Participant review before B1
