@@ -49,6 +49,8 @@ This design adds socket setup and Linux container requirements. It measures fixt
 
 ## Data model
 
+See the [B3a PostgreSQL design draft](database-design.md) for proposed constraints, transactions and migration checks.
+
 ~~~mermaid
 erDiagram
     PROJECT ||--o{ SPECIFICATION : owns

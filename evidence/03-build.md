@@ -32,3 +32,11 @@ Next: verify on Docker Desktop for Windows using the README sequence, record the
 ~~~
 
 All B2 tests, B1 regression tests and lint remain unexecuted in this session. No image build or Docker checks. B1 still requires Windows socket permissions, IPv4/IPv6 denial and killed-worker recovery before Send can be enabled. Record actual results before closing either task. No commit, push or PR.
+
+## B3a database design
+
+2026-12-30 IST. Codex workspace with Bash, exact displayed model unknown. Started on clean main at 511d896. Participant requested design only and deferred B1 and B2 runtime verification.
+
+Read project guidance, requirements, architecture and current B1/B2 source. Drafted the [database design](../docs/database-design.md) and cross-checked the seed UUID, item1 registry mapping, worker gate, timing, run fields and comparison contract. Proposed snapshot limits, comparison details and cutover trade-offs await participant review.
+
+Static checks only. `git diff --check` produced no diagnostics. `git diff --no-index --check /dev/null docs/database-design.md` produced no whitespace diagnostics (exit 1 for the new file). Checked relative design links locally with `test -f`. No dependencies installed, network requests, Docker, database access, migration implementation, live AI or runtime tests. All integration scenarios remain pending. B3b waits for participant review and B1/B2 runtime verification. No commit or push.
