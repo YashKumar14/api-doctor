@@ -1,6 +1,6 @@
 # API Doctor architecture — approved
 
-P1 design against the [approved requirements](requirements.md). One local project, one operator and synthetic data. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
+P1 design against the [approved requirements](requirements.md). One seeded local project and synthetic data; the original single-operator assumption is superseded by the approved authentication/RBAC extension. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
 
 ## Approval conditions
 
@@ -9,12 +9,17 @@ P1 design against the [approved requirements](requirements.md). One local projec
 
 Live AI calls and public hosting remain deferred. No runtime verification is implied by this approval.
 
+## Authentication and authorization extension (approved 2026-12-30)
+
+See [B3a-auth design](auth-design.md) for detailed identities, JWT and rotating opaque refresh sessions, role/permission scopes, audit, protected bootstrap, endpoints, and project authorization tests. Keep local-only hosting, synthetic targets, same-origin checks and worker isolation. Passwords and session secrets never reach the worker or AI provider. The B1 scaffold is temporary and does not provide user authentication; the persistent API must not expose unauthenticated domain endpoints. B3b adds the identity-schema and ownership baseline; B3c implements and verifies auth and RBAC before persistence-backed API access. React login, access control UX and auth-cache invalidation follow the same feature-based frontend standards. Public hosting still requires a separate security review.
+
 ## Boundaries and deployment
 
 | Component | Owns | Boundary |
 |---|---|---|
 | frontend/ | React, TypeScript, Vite, Tailwind and planned TanStack Query views for import, request editing, review, history and comparison | Use typed API access, feature-scoped query/mutation hooks, reusable UI primitives, semantic CSS tokens, accessible forms and text-only evidence. Keep local drafts in memory; separate them from query-cached server state. Never automatically retry execution mutations or enable Send based on stale readiness. Never contact the target directly. |
-| backend/api | FastAPI routes, strict Pydantic wire types, orchestration, admission limits | Serve built UI and /api/v1 on the same loopback origin. Validate Host and Origin, require JSON for mutations except spec upload, reject cross-origin writes and disable permissive CORS. |
+| backend/api | FastAPI routes, strict Pydantic wire types, orchestration, admission limits | Serve built UI and /api/v1 on the same loopback origin. Validate Host and Origin, require JSON for mutations except spec upload, reject cross-origin writes and disable permissive CORS. Require current principal and project permissions for persistent domain APIs. |
+| backend/auth (planned) | Account, session, role/permission and membership services; reusable FastAPI dependencies | JWT validation, live session and scope checks, deny by default; no token forwarding or secrets in logs. |
 | backend/contracts | Bounded parser, normalized operations, local reference resolution and response validation | No URL loader. Map imported operations to a compiled fixture registry by exact method and path. Unmatched operations are view-only. |
 | backend/execution | Admission, worker protocol, monotonic deadline and response capture | Accept only a typed fixture key and validated input. No database credentials inside workers. |
 | demo-api/ | Standalone FastAPI fixture package loaded inside each worker | No listening HTTP port. Variant comes from the run envelope, never a global toggle. |
@@ -122,7 +127,7 @@ Mock generation reads the selected normalized operation and proposes 2, 0 and 1 
 | Milestone | Acceptance gate |
 |---|---|
 | B1 through Jan 1 | Scaffold UI, backend and worker. Use a seeded synthetic operation and in-memory repository for one end-to-end request. Document real commands and prove isolation before enabling Send. |
-| Jan 2–8 | Add Alembic baseline, seed project, import, cases, execution, checks and history. Test fresh upgrade, rollback on disposable data, re-upgrade, restart persistence, foreign keys and atomic rejection against PostgreSQL. Run migrations once before API readiness. Back up before later upgrades and restore on destructive failure. |
+| Jan 2–8 | Add revised Alembic baseline, protected bootstrap, authentication/RBAC and audit, then integrate import, cases, execution, checks and history. Test fresh upgrade, rollback on disposable data, re-upgrade, restart persistence, foreign keys and atomic rejection against PostgreSQL. Run migrations once before API readiness. Back up before later upgrades and restore on destructive failure. |
 | Jan 9–15 | Add mock generation, diagnosis, comparison and export. Review security and run end-to-end tests. |
 | Jan 16–22 | Verify clean-clone Compose setup, migrations, reset instructions, API docs, CI and release smoke test. Preserve evidence for each stage. |
 
