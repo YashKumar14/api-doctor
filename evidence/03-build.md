@@ -1,4 +1,4 @@
-# Build — B1 and B2 verified on Windows
+# Build — B1, B2 and B3b verification
 
 2026-12-30 IST. Codex with IDE workspace context and PowerShell. Exact displayed model and IDE host unknown. Started at clean main 5ef6a68. Prompt: “Read AGENTS.md and complete the next pending task in PROGRESS.md.”
 
@@ -86,3 +86,50 @@ npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage
 ~~~
 
 Python measured 459/561 statements (82% rounded). Windows pytest does not instrument Linux container processes. Vitest reported App.tsx only, 20/23 lines and 20/27 statements. XML and LCOV are local ignored artifacts. SonarQube new-code gate and scan remain pending. Next step is participant review before B3b.
+
+## B3b storage verification
+
+2026-12-31 IST. Codex with IDE context and PowerShell 7. Exact displayed model unknown. Clean main at 41e6c2d. Participant reviewed B1/B2 and requested B3b PostgreSQL persistence, protected bootstrap and tests, keeping B3c and HTTP cutover deferred. Used workspace editing, local terminal, Windows Python 3.13, Node 24 and Docker Desktop Linux containers. No external publication, real account, paid service or commit.
+
+### Implementation and fixes
+
+- Added [optional Compose storage](../compose.storage.yaml), isolated PostgreSQL 17 with peer-only socket access, distinct migration/bootstrap/application UIDs, SQLAlchemy Core models, frozen Alembic revision 0001, async repositories and service transactions. See [storage notes](../docs/storage.md). The optional API preflight connects after IP socket creation is denied. B1 HTTP state remains ephemeral.
+- The first migration bound UUID seed IDs as strings. PostgreSQL rejected the insert and the public table count was zero after rollback. Corrected the bound type. Fixed offline imports relative to alembic.ini. A shared Python mapping made the YAML test emit forbidden aliases. Copied the mapping in the test without relaxing the parser.
+- Added typed synthetic projections, actor attribution, project role mapping and membership checks, history pagination, comparison and export. Timing now rounds nanoseconds up to integer microseconds before wire conversion. No JWT/session or administration endpoints.
+- Early probes used an isolated doctor_b3b_1231 Compose project. Removed that project and its new volumes after testing. Final verification used another randomly named project. docker compose ps confirmed the original three demo containers were still running.
+
+### Commands and outcomes
+
+~~~powershell
+.venv\Scripts\python -m pip install -q -r requirements-dev.txt
+.venv\Scripts\python -m pip check
+.venv\Scripts\ruff check backend demo-api tests
+.venv\Scripts\ruff format --check backend/storage backend/migrations tests/storage tests/test_storage.py
+.venv\Scripts\python -m mypy --platform linux --strict --follow-imports=silent backend/storage
+.venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql
+.\tests\storage\verify.ps1
+.venv\Scripts\python -m pytest -q
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+git diff --check
+~~~
+
+- Dependency check, Ruff, formatting and mypy passed. Strict checking covers 11 storage files on the deployment platform. Offline DDL included 17 application tables and Alembic bookkeeping. Working tree checks produced Windows line-ending warnings.
+- [Lifecycle script](../tests/storage/verify.ps1) passed. Alembic check found no drift. Fresh upgrade created 17 tables, four roles, 15 permission definitions and zero accounts. The expected pre-bootstrap readiness refusal occurred. Simultaneous synthetic bootstrap created one Admin and the pinned fixture. A second bootstrap test after re-upgrade passed. The interactive operator prompt itself was not automated.
+- One Linux pytest integration scenario passed with multiple connections and an isolated runtime peer. Verified restricted grants, duplicate slug, scope and orphan rejection, invalid run states, history mutation denial, custom role remapping, membership revocation, Admin archive restrictions and cross-project rejection. Competing case edits produced one success and one conflict. Competing diagnoses converged. Failed final operation and assertion-result inserts left no partial parent. Verified checked, unchecked and error records, tied timestamps, cursor rejection, omitted versus null bodies, separate changed observations and verdicts, and matching comparison/export projections.
+- Restart retained 53 runs and one analysis. pg_dump and pg_restore recovered 53 runs in a second database. Downgrade removed the original application tables without affecting the restored copy. Upgrade, seed and concurrent bootstrap repeated with zero fabricated runs. The optional API started with Send locked. Both workers lacked the database socket and passed restricted probes with new boot IDs after individual kill/start. No new worker execution was enabled by these tests.
+- Windows pytest passed 71 tests with one Starlette HTTPX TestClient deprecation warning. Frontend typecheck, two Vitest tests and Vite build passed. No browser E2E or production readiness claim.
+
+### Coverage and next steps
+
+~~~powershell
+$env:COVERAGE_FILE='.venv/.coverage'
+.venv\Scripts\python -m pytest -q --cov=backend --cov=demo-api --cov-report=
+.venv\Scripts\python -m coverage combine --append --keep .venv/pgcov
+.venv\Scripts\python -m coverage xml -o .venv/coverage.xml
+.venv\Scripts\python -m coverage report
+npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportsDirectory=node_modules/.coverage
+~~~
+
+Linux storage-only pytest measured 490/618 statements. Combined Windows and Linux coverage measured 965/1184 statements (82% rounded) using .coveragerc path mapping. Separate bootstrap, migration, startup and worker processes are outside pytest coverage. Frontend LCOV used the B1/B2 local coverage provider and covered App.tsx only (20/23 lines). No SonarQube scan or new-code gate result. No database-backed route should be enabled before B3c review and verification. Participant review and commit decision pending.

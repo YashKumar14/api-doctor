@@ -4,7 +4,7 @@ import socket
 import pyseccomp as seccomp
 
 
-def restrict():
+def restrict() -> None:
     policy = seccomp.SyscallFilter(defaction=seccomp.ALLOW)
     for syscall in ("socket", "socketpair"):
         policy.add_rule(
@@ -15,7 +15,7 @@ def restrict():
     policy.load()
 
 
-def verify():
+def verify() -> None:
     for family in (socket.AF_INET, socket.AF_INET6):
         try:
             with socket.socket(family):

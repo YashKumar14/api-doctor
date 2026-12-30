@@ -71,7 +71,7 @@ class Pool:
             }
         finally:
             self.free.add(slot)
-        return dict(result, elapsedMs=(time.monotonic_ns() - start) / 1e6)
+        return dict(result, elapsed_us=(time.monotonic_ns() - start + 999) // 1000)
 
 
 if __name__ == "__main__":

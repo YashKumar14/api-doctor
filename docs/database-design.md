@@ -112,3 +112,7 @@ Use isolated disposable PostgreSQL databases and separate connections for concur
 - **Cutover and durability.** Accept discarding ephemeral B1 runs and the dispatch-to-commit gap. Durable execution tracking would require a separate attempt lifecycle and recovery policy.
 
 B3b must include the approved auth extension's schema and verification criteria. B3b implementation remains gated on passing B1 Windows/Docker isolation verification and B2 parser/runtime/regression checks. No database migrations or runtime tests have been executed by this approval.
+
+## Implementation status — 2026-12-31
+
+B3b now implements the internal baseline. See [storage notes](storage.md) and [verification results](../evidence/03-build.md#b3b-storage-verification). The dedicated Unix socket supersedes the proposed private database network. HTTP cutover and enforcement of authenticated end-user sessions remain deferred to B3c.

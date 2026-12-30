@@ -24,3 +24,18 @@ COPY backend/contracts contracts/
 COPY --from=ui /ui/dist dist
 USER 10001:10001
 CMD ["python","serve.py"]
+
+FROM base AS storage
+COPY backend/storage-requirements.txt .
+RUN pip install --no-cache-dir -r storage-requirements.txt
+COPY backend/ .
+USER 10001:10001
+
+FROM storage AS persistent
+COPY --from=ui /ui/dist dist
+CMD ["python","-m","storage.server"]
+
+FROM storage AS storage-tests
+USER root
+RUN pip install --no-cache-dir pytest==9.2.0 pytest-cov==7.0.0
+USER 10001:10001

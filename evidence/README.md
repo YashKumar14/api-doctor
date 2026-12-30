@@ -6,7 +6,7 @@ This directory tracks genuine Build with Codex lifecycle evidence. The setup doc
 |---|---|---|
 | Understand | [01-understand.md](01-understand.md) | U1 recorded, U2 approved |
 | Plan | [02-plan.md](02-plan.md) | P1 recorded and participant approved |
-| Build | [03-build.md](03-build.md) | B3a database and auth extension approved; B1/B2 runtime checks passed on Windows; auth implementation pending |
+| Build | [03-build.md](03-build.md) | B1/B2 verified. [B3b storage verified](03-build.md#b3b-storage-verification), review pending. B3c pending. |
 | Test | 04-test.md | Pending |
 | Review | 05-review.md | Pending |
 | Document | 06-document.md | Pending |

@@ -1,0 +1,11 @@
+CREATE ROLE doctor_owner LOGIN;
+CREATE ROLE doctor_app LOGIN;
+CREATE ROLE doctor_boot LOGIN;
+REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
+CREATE DATABASE doctor OWNER doctor_owner;
+REVOKE ALL ON DATABASE doctor FROM PUBLIC;
+GRANT CONNECT ON DATABASE doctor TO doctor_app, doctor_boot;
+\connect doctor
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO doctor_app, doctor_boot;

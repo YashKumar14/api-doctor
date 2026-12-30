@@ -1,0 +1,43 @@
+x-job: &job
+  build: {context: ., target: storage}
+  network_mode: none
+  user: "10001:10001"
+  volumes: ["pgsocket:/var/run/postgresql:ro"]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    postgres: {condition: service_healthy}
+  profiles: [tools]
+
+services:
+  postgres:
+    build: ./db
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgsocket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "test -f $$PGDATA/doctor_initialized && pg_isready -q -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *job
+    user: "10002:10002"
+    command: ["alembic","upgrade","head"]
+  bootstrap:
+    <<: *job
+    user: "10003:10003"
+    command: ["python","-m","storage.bootstrap"]
+  store:
+    <<: *job
+    command: ["python","-m","storage.check"]
+  api:
+    build: {target: persistent}
+    volumes: ["pgsocket:/var/run/postgresql:ro"]
+volumes:
+  pgdata:
+  pgsocket:

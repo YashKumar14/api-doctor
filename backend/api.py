@@ -81,12 +81,15 @@ async def run(request: Request) -> Run:
     slot = pool.reserve()
     if slot is None:
         return problem(429, "capacity_exceeded")
+    started = datetime.now(UTC)
+    response = await pool.dispatch(slot)
     result = Run(
         **job.model_dump(),
         id=uuid4(),
-        createdAt=datetime.now(UTC),
+        createdAt=started,
         results=[],
-        **await pool.dispatch(slot),
+        elapsedMs=response.pop("elapsed_us") / 1000,
+        **response,
     )
     runs[result.id] = result
     return result

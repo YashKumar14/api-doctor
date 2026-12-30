@@ -1,3 +1,6 @@
 -r backend/requirements.txt
 pytest>=8,<10
 ruff
+-r backend/storage-requirements.txt
+mypy==2.5.0
+pytest-cov>=7,<8

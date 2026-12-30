@@ -1,6 +1,6 @@
 # API Doctor
 
-B1 local scaffold for one synthetic GET /items/1. Send starts locked. Windows Docker Desktop verification passed on 2026-12-31. Verify each new stack before use. No live AI, credentials, hosting or PostgreSQL. Runs are kept in API memory until restart.
+B1 local scaffold for one synthetic GET /items/1. Send starts locked. Windows Docker Desktop verification passed on 2026-12-31. Verify each new stack before use. The default stack has no database, live AI or public hosting. HTTP runs remain in memory until B3c authorization is verified. See [B3b storage](#b3b-storage) for the separate PostgreSQL workflow.
 
 ## Local development
 
@@ -54,3 +54,36 @@ After the Python setup above, the focused PowerShell command is `.venv\Scripts\p
 ## Docker transport
 
 The API uses a dedicated bridge because Docker Desktop suppressed port publication on the internal-only network. Only 127.0.0.1:8000 is published. The API binds its listener before applying and verifying the same seccomp filter used by the workers. New IP sockets are denied before Uvicorn starts. Workers retain network_mode none and communicate only over Unix sockets. If upgrading an older B1 stack, stop it with docker compose down before rebuilding to recreate the network. This clears in-memory runs.
+
+## B3b storage
+
+[Implementation and recovery notes](docs/storage.md) cover the database boundary and limitations. Use PowerShell 7 at the repository root, Docker Desktop with Linux containers and the local desktop-linux context. Install development dependencies as above. To run the scoped checks:
+
+~~~powershell
+.venv\Scripts\python -m mypy --platform linux --strict --follow-imports=silent backend/storage
+.venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql
+.\tests\storage\verify.ps1
+~~~
+
+The verifier creates a uniquely named **disposable** stack with no published ports, tests migration, synthetic bootstrap, persistence, backup/restore and destructive downgrade there, then removes that project's volumes on success. An initial readiness refusal before bootstrap is expected. Failed runs leave the printed project for inspection. Never point the downgrade or test fixtures at an existing database.
+
+### Initialize a persistent local database
+
+This is a separate operator workflow. Do not run the synthetic test bootstrap on this stack. Choose your own first Admin username and password at the interactive prompts. There is no default account. Use a dedicated trusted Docker installation.
+
+~~~powershell
+$stack = @('compose','-f','compose.yaml','-f','compose.storage.yaml')
+docker @stack up -d --build --wait postgres
+docker @stack run --rm --build migrate
+docker @stack run --rm --build bootstrap
+docker @stack run --rm --build store
+~~~
+
+Stop on any failed command. The migration runs once per schema upgrade. Bootstrap only initializes an empty account store. A second invocation leaves credentials and history unchanged. For subsequent starts, start PostgreSQL and run the store check. To exercise the optional startup check in the API image, run:
+
+~~~powershell
+docker @stack up -d --build api
+.\verify.ps1
+~~~
+
+Replacing the API container loses B1 in-memory runs. Run verification after starting the stack and whenever workers change. Even with the storage overlay the HTTP routes still use B1 memory only. Database-backed routes and login remain unavailable. Stop this stack with docker @stack down without the volumes option.
