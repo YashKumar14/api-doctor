@@ -11,3 +11,11 @@ Manual review mapped the seven stories to execution, import, generation, checks,
 Checks: git diff --check for tracked edits and PowerShell checks for local Markdown links, trailing whitespace, 12 route rows and seven ER relationships. Documentation checks passed. No application code, runtime tests, diagram rendering, live model calls or deployment. Container isolation and timing remain unverified until Build. No P1 commit or PR.
 
 Next: participant review before B1. Live model, budget and hosting deferred.
+
+## Participant architecture approval — 2026-12-30 IST
+
+- P1 documentation was committed in [aab735f](https://github.com/YashKumar14/api-doctor/commit/aab735f9a00497a88155995176230efc068cd94a) after the session described above. The approved architecture blob was checked against that commit and had not changed.
+- Participant authorized approval and commit via ChatGPT, and confirmed proceeding directly after the scheduled attempt did not write the approval.
+- Approved with two conditions: verify fail-closed isolated worker compatibility on Docker Desktop for Windows before enabling execution, and label latency as local synthetic fixture execution plus IPC rather than external network latency.
+- This is a ChatGPT coordination/approval record, not a new Codex IDE session. No code or runtime tests were run. Live model/budget and public hosting remain deferred.
+- Next: B1 scaffold, one synthetic request and isolation gates. Record genuine Build evidence.
