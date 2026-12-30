@@ -14,6 +14,8 @@ Backend and full-stack developers and QA engineers need to reproduce REST failur
 | U1.6 | Detect and share a regression | Reload saved results after restart. Compare two runs of the same unchanged case, operation and contract against a selected baseline. Flag pass-to-fail transitions and show status, schema and per-check changes. Mark edited definitions incomparable. Export sanitized run identifiers, verdicts and differences matching the view. |
 | U1.7 | Repeat the demo from a clean clone | Follow documented setup and migrations, import the fixture, generate and edit a case, run it and save a passing baseline. Switch the synthetic fixture to omit a required field. Rerun unchanged, verify schema failure, inspect diagnosis, compare and export. Reset and repeat without live credentials. |
 
+| U1.8 | Authenticate and access permitted project features | Log in with a provisioned account, refresh and log out; reject invalid/revoked sessions and unauthorized requests. Test administrator, developer, tester and viewer privileges, cross-project object denial, membership changes, audit redaction and safe bootstrap. See [auth design](auth-design.md). |
+
 ## Risks and release checks
 
 - **Unintended network access.** Restrict execution by operation and destination at dispatch and through network policy. Block arbitrary hosts, private, link-local and metadata addresses, DNS changes to forbidden addresses and redirects. Verify no forbidden connection occurs, including from imported references. A local container on a private network needs a compatible isolation design before execution is enabled.
@@ -22,11 +24,15 @@ Backend and full-stack developers and QA engineers need to reproduce REST failur
 - **Untrusted content.** Treat specs, bodies and model output as data. Test instruction-like text and malformed generated cases. Reject invalid output before saving or executing and render text without executing markup.
 - **Usability and reproducibility.** Complete the demo by keyboard with labeled controls, visible focus and text errors and verdicts. Document API behavior and setup. CI must run automated core workflow and rejection tests with mocked model calls and no live keys.
 
+## Auth scope extension — participant approved 2026-12-30
+
+Expand the local MVP from one operator to authenticated users and scoped membership in the seeded project. Administrator provisioning instead of unrestricted public registration, JWT access tokens with rotating opaque refresh sessions, dynamic database-backed RBAC and audit logs. No public hosting, multi-tenant SaaS, multi-project UI, paid service or arbitrary targets. See [B3a-auth](auth-design.md), which supersedes the single-operator assumption only. Keep all prior execution/disclosure limits and approvals; finish auth verification before exposing the persistent APIs.
+
 ## U2 — approved MVP defaults
 
 | Topic | Approved default | Trade-off or unresolved question |
 |---|---|---|
-| Scope | One local project, synthetic fixtures only. Defer multi-project support, vector retrieval, function calling, MCP and orchestration. | Direct operation lookup keeps the demo small. No load testing, multi-tenancy, arbitrary proxying or production changes. |
+| Scope | One local project, synthetic fixtures only; authenticated membership added by the later auth extension. Defer multi-project support, vector retrieval, function calling, MCP and orchestration. | Direct operation lookup keeps the demo small. No load testing, multi-tenancy, arbitrary proxying or production changes. |
 | Contract | OpenAPI 3.0.x JSON/YAML, GET and POST, JSON bodies, basic objects, arrays, scalar types, required fields, enums and numeric bounds. Only acyclic local schema references under components/schemas. Reject unsupported constructs explicitly. | Excludes 3.1, composed schemas and recursive models. Confirm fixture coverage before Plan. |
 | Limits | 1 MiB each for spec and decoded response, 64 KiB request body, 5 seconds total per request, 2 concurrent executions and 30 starts per minute per demo instance. Cap nesting at 32 and expanded schema nodes at 10,000. | Conservative proposals for small fixtures. Shared limits can delay other users. No performance measurement yet. |
 | AI and cost | Default to labeled mock output. Allow opt-in OpenAI generation and diagnosis with validated structured output. Keep live spending at zero until a model and enforceable budget are approved. | Mock runs verify workflow only. Confirm live model and cap separately before enabling. |
