@@ -1,0 +1,32 @@
+x-worker: &worker
+  build: {context: ., target: worker}
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  restart: on-failure
+  user: "10001:10001"
+
+services:
+  first:
+    <<: *worker
+    volumes: ["first:/slot"]
+  second:
+    <<: *worker
+    volumes: ["second:/slot"]
+  api:
+    build: {context: ., target: api}
+    depends_on: [first, second]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["first:/a:ro", "second:/b:ro"]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [local]
+networks:
+  local:
+    internal: true
+volumes:
+  first:
+  second:

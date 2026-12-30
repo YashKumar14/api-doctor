@@ -1,2 +1,42 @@
-# api-doctor
-AI-powered API testing and debugging platform
+# API Doctor
+
+B1 local scaffold for one synthetic GET /items/1. Send starts locked. The Windows Docker Desktop verification is still pending. No live AI, credentials, hosting or PostgreSQL. Runs are kept in API memory until restart.
+
+## Local development
+
+Use PowerShell at the repository root with Python 3.13 and Node 24.
+
+~~~powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+npm.cmd --prefix frontend ci --legacy-peer-deps
+.venv\Scripts\ruff check backend demo-api tests
+.venv\Scripts\python -m pytest -q
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+~~~
+
+For a locked preview, serve the built UI and API together from the frontend directory. Rebuild after UI edits.
+
+~~~powershell
+Push-Location frontend
+..\.venv\Scripts\python -m uvicorn api:app --app-dir ../backend --host 127.0.0.1 --port 8000 --no-access-log
+Pop-Location
+~~~
+
+Open http://127.0.0.1:8000 and stop with Ctrl+C. The lint script typechecks TypeScript. Tests substitute the worker connection and do not certify isolation.
+
+## Windows isolation and smoke test (pending verification)
+
+Stop the preview. Use Docker Desktop for Windows in Linux container mode, local context, and PowerShell 7. Run only against this disposable demo. The verifier deliberately kills and starts both project workers in sequence.
+
+~~~powershell
+docker compose config
+docker compose up --build -d
+.\verify.ps1
+~~~
+
+The verifier checks both socket owners and modes (UID 10001, 0600), network mode, worker probes for denied IPv4/IPv6 creation and fresh boot IDs after recovery. It enables the current pair in API temporary storage and submits one seeded request. Expect status 200 and body {"id":1,"quantity":2}. Reload the page and select Send to repeat. An unchecked response has no assertions. **Latency measures local synthetic fixture execution plus IPC**, excluding browser round trips and external network latency.
+
+If verification fails, leave Send locked. Inspect with docker compose logs first second api and repeat verification after resolving the cause or restarting workers. No TCP fallback. Stop with docker compose down. See [build evidence](evidence/03-build.md) for checks actually run.

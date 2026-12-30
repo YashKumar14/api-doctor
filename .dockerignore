@@ -1,0 +1,8 @@
+*
+!backend/
+!demo-api/
+!frontend/
+**/__pycache__
+**/node_modules
+**/dist
+**/.env*
