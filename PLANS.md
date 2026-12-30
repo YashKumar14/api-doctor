@@ -13,7 +13,7 @@ Dates are participant-provided. Target submission: 2027-01-23. Deadline: 2027-01
 
 ## Stage checklist
 - [x] Understand: validate requirements, user stories, risks and acceptance criteria.
-- [ ] Plan: architecture, API contracts, data model, milestones and decisions.
+- [x] Plan: architecture, API contracts, data model, milestones and decisions.
 - [ ] Build: core modules and AI integration, small reviewed increments.
 - [ ] Test: unit, integration, security and end-to-end tests; record results.
 - [ ] Review: review diffs/PRs with Codex, verify findings, fix or document.
