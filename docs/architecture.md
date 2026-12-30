@@ -1,6 +1,13 @@
-# API Doctor architecture for review
+# API Doctor architecture — approved
 
-P1 design against the [approved requirements](requirements.md). One local project, one operator and synthetic data. This document proposes interfaces and tests. Implementation awaits review.
+P1 design against the [approved requirements](requirements.md). One local project, one operator and synthetic data. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
+
+## Approval conditions
+
+- Before enabling Send, verify the isolated worker design on Docker Desktop for Windows: socket permissions, blocked IPv4/IPv6 socket creation and worker-loss recovery. If isolation or compatibility cannot be demonstrated, keep execution disabled and report the blocker; no TCP or unrestricted transport fallback.
+- Label and document the measured latency as local synthetic fixture execution plus IPC, not external network latency. The UI, README and any timing assertions must make that scope clear.
+
+Live AI calls and public hosting remain deferred. No runtime verification is implied by this approval.
 
 ## Boundaries and deployment
 
@@ -121,4 +128,4 @@ Mock generation reads the selected normalized operation and proposes 2, 0 and 1 
 - U1.3–5, pytest and Vitest/React Testing Library: preserve invalid quantity, reject malformed suggestions, ensure editing never dispatches, exercise every verdict including missing versus null and threshold equality. Seed secret markers in headers, cookies, query, payloads and examples. Inspect all sinks including failure logs and mock inputs.
 - U1.6–7, Playwright and PostgreSQL: keyboard-only import, generate, edit, run, restart, switch variant, fail schema, diagnose, compare and verify downloaded JSON. Reject edited baselines. Reset and repeat. GitHub Actions should lint, typecheck, test and build with mock AI only.
 
-Review requested for worker isolation, revision identity, transport error semantics and the staged storage rollout before B1.
+The participant approved the architecture; the B1 isolation and latency gates above remain unverified until implementation.
