@@ -49,7 +49,7 @@ This design adds socket setup and Linux container requirements. It measures fixt
 
 ## Data model
 
-See the [B3a PostgreSQL design draft](database-design.md) for proposed constraints, transactions and migration checks.
+See the [approved B3a PostgreSQL design](database-design.md) for constraints, transactions, comparison semantics and migration checks.
 
 ~~~mermaid
 erDiagram
@@ -88,7 +88,7 @@ type Run = { id: UUID, revisionId: UUID, variant: "normal"|"missingField",
 type Diagnosis = { runId: UUID, source: "mock"|"live"|"fallback",
   observations: Result[], contractExcerpt: Map, hypotheses: string[], nextSteps: string[] }
 type Comparison = { baseline: Run, current: Run, regression: boolean,
-  statusChanged: boolean, schemaChanged: boolean|null, changedChecks: number[] }
+  statusChanged: boolean, schemaChanged: boolean|null, changedChecks: number[], changedObservations: number[] }
 type Problem = { code: string, message: string, requestId: UUID, pointer?: Pointer }
 ~~~
 
@@ -113,7 +113,7 @@ Return Problem for API failures. Use 400 malformed input, 404 unknown ID, 409 st
 
 Evaluate every check independently on a complete response. Match integer status exactly. Select the schema for the actual status and JSON media type. Missing schema, invalid JSON or a missing required field fails schema validation. Field equality uses JSON Pointer and structural equality with no coercion, unordered object keys and ordered arrays. Missing differs from null. Compare elapsed microseconds to maxMs × 1,000 inclusively before display rounding. Require nonnegative integer thresholds. Any failed check fails the run. Zero checks yields unchecked. Incomplete execution yields error with no evaluated checks.
 
-Only pass to fail sets regression. Report errors separately. Compare aligned check outcomes and safe evidence by index, and compare schema check outcomes separately (null if absent or unevaluated). Reject different revisions even if their text matches.
+Only pass to fail sets regression. Report errors separately. Compare aligned check outcomes and safe evidence by index, and compare schema check outcomes separately (null if absent or unevaluated). `changedChecks` records pass/fail flips; `changedObservations` records differing comparable, safely disclosed actual values even when pass/fail is unchanged. Missing differs from JSON null; withheld or unevaluated values are incomparable. Reject different revisions even if their text matches.
 
 Mock generation reads the selected normalized operation and proposes 2, 0 and 1 for quantity with expected 200, 400 and 200 plus schema checks. Validate category coverage, operation identity, input policy and checks before showing labeled editable drafts. Discard without persistence. Invalid suggestions leave manual editing available. Diagnosis takes only failed results and a safe contract excerpt. Server constructs observations. The provider supplies only hypotheses and actionable next steps. Invalid or unavailable output falls back to deterministic evidence and a field or status inspection step. Keep live OpenAI disabled with zero spend pending model selection and enforceable budget approval. No public hosting until access, retention and isolation are reviewed.
 
