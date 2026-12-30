@@ -16,7 +16,7 @@ Developers lose time manually constructing API tests, diagnosing unexpected resp
 - Deliver a reproducible demo with passing and failing examples.
 
 ## Proposed stack
-React, TypeScript, Vite, Tailwind; FastAPI, Pydantic, HTTPX; PostgreSQL, SQLAlchemy, Alembic; OpenAI API; pytest, Vitest, React Testing Library, Playwright; Docker Compose and GitHub Actions. Model and deployment hosting remain open decisions. Begin with direct OpenAPI spec lookup; vector retrieval, function calling, MCP and agent orchestration are stretch features, not MVP dependencies.
+React, TypeScript, Vite, Tailwind, TanStack Query (planned after B1/B2 verification); FastAPI, Pydantic, HTTPX; PostgreSQL, SQLAlchemy, Alembic; OpenAI API; pytest, Vitest, React Testing Library, Playwright; Docker Compose and GitHub Actions. Model and deployment hosting remain open decisions. Begin with direct OpenAPI spec lookup; vector retrieval, function calling, MCP and agent orchestration are stretch features, not MVP dependencies.
 
 ## Success criteria
 A clean clone can be run using documented instructions, import a demo spec, generate/edit a test, run deterministic assertions, inspect a failure diagnosis and compare results. Core workflows covered by automated tests and CI. No uncontrolled outbound execution or secret leakage. Release/live demo and evidence pack satisfy all eight stages.
