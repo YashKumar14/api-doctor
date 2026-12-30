@@ -14,7 +14,7 @@ Backend and full-stack developers and QA engineers need to reproduce REST failur
 | U1.6 | Detect and share a regression | Reload saved results after restart. Compare two runs of the same unchanged case, operation and contract against a selected baseline. Flag pass-to-fail transitions and show status, schema and per-check changes. Mark edited definitions incomparable. Export sanitized run identifiers, verdicts and differences matching the view. |
 | U1.7 | Repeat the demo from a clean clone | Follow documented setup and migrations, import the fixture, generate and edit a case, run it and save a passing baseline. Switch the synthetic fixture to omit a required field. Rerun unchanged, verify schema failure, inspect diagnosis, compare and export. Reset and repeat without live credentials. |
 
-| U1.8 | Authenticate and access permitted project features | Log in with a provisioned account, refresh and log out; reject invalid/revoked sessions and unauthorized requests. Test administrator, developer, tester and viewer privileges, cross-project object denial, membership changes, audit redaction and safe bootstrap. See [auth design](auth-design.md). |
+| U1.8 | Authenticate and access permitted project features | Log in with a provisioned account, refresh and log out; reject invalid/revoked sessions and unauthorized requests. Only system administrators can manage users, roles, supported permissions and assignments through admin UI and protected APIs; verify every non-admin role is denied direct administrative calls. Test administrator, developer, tester and viewer privileges, cross-project object denial, membership changes, audit redaction and safe bootstrap. See [auth design](auth-design.md). |
 
 ## Risks and release checks
 
