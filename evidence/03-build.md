@@ -1,4 +1,4 @@
-# Build — B1 in progress
+# Build — B1 and B2 verification pending
 
 2026-12-30 IST. Codex with IDE workspace context and PowerShell. Exact displayed model and IDE host unknown. Started at clean main 5ef6a68. Prompt: “Read AGENTS.md and complete the next pending task in PROGRESS.md.”
 
@@ -13,3 +13,22 @@ Read repository guidance and approved P2 gates. Used terminal editing, dependenc
 - PowerShell Parser.ParseFile on verify.ps1 returned zero syntax errors. docker version and docker compose config failed because docker was not found. No Docker Desktop installation found in usual locations. No image build, real socket permissions, seccomp denial, worker recovery, browser smoke test or full end-to-end run verified. No live AI calls.
 
 Next: verify on Docker Desktop for Windows using the README sequence, record the real results and review the diff before closing B1. Send remains locked without verification.
+
+## B2 offline contract parser
+
+2026-12-30 IST. Codex workspace with Bash, exact displayed model unknown. Started on clean main at 6ea83c8. Participant requested B2 independently of B1 and subsequently deferred installation and runtime tests until personal laptop access. Used local file editing, static code review and syntax inspection.
+
+- Added backend/contracts and synthetic pytest cases. Moved PyYAML from development to backend requirements and included the package in the API image definition. No import routes, model calls, persistence or worker changes.
+- Reviewed the fixture mapping against backend/api.py, backend/execution.py and demo-api/fixture.py. Reviewed depth, cached expansion accounting and rejection paths. Added JSON depth screening before decoding and improved malformed-input fixtures to exercise rejection inside valid documents.
+- Before deferral, `python3 -m venv .venv` failed because ensurepip was unavailable. The system lacked pip. The bootstrap download failed DNS resolution and the permission retry was declined. No dependencies installed. A partial ignored .venv may remain locally.
+- Static only. `python3 -m ast FILE >/dev/null` exited 0 for each of backend/contracts/loader.py, backend/contracts/schema.py, backend/contracts/__init__.py and tests/test_contracts.py. `git diff --check` and whitespace inspection of new files found no issues. No imports or tests were executed by these checks.
+- Pending on the personal laptop, from the repository root in PowerShell after Python environment setup per README
+
+~~~powershell
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest -q tests/test_contracts.py
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\ruff check backend demo-api tests
+~~~
+
+All B2 tests, B1 regression tests and lint remain unexecuted in this session. No image build or Docker checks. B1 still requires Windows socket permissions, IPv4/IPv6 denial and killed-worker recovery before Send can be enabled. Record actual results before closing either task. No commit, push or PR.

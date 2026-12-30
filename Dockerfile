@@ -20,6 +20,7 @@ CMD ["python","worker.py"]
 
 FROM base AS api
 COPY backend/*.py .
+COPY backend/contracts contracts/
 COPY --from=ui /ui/dist dist
 USER 10001:10001
 CMD ["uvicorn","api:app","--host","0.0.0.0","--port","8000","--no-access-log","--no-proxy-headers"]

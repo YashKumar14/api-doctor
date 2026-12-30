@@ -40,3 +40,13 @@ docker compose up --build -d
 The verifier checks both socket owners and modes (UID 10001, 0600), network mode, worker probes for denied IPv4/IPv6 creation and fresh boot IDs after recovery. It enables the current pair in API temporary storage and submits one seeded request. Expect status 200 and body {"id":1,"quantity":2}. Reload the page and select Send to repeat. An unchecked response has no assertions. **Latency measures local synthetic fixture execution plus IPC**, excluding browser round trips and external network latency.
 
 If verification fails, leave Send locked. Inspect with docker compose logs first second api and repeat verification after resolving the cause or restarting workers. No TCP fallback. Stop with docker compose down. See [build evidence](evidence/03-build.md) for checks actually run.
+
+## Offline contract parser (B2, verification pending)
+
+With `backend` on the Python import path, call `contracts.parse_contract(raw_bytes, media_type)` with UTF-8 `application/json` or `application/yaml`. The caller must bound any upload before buffering it. The function returns a tuple only after validating the entire document or raises `ContractError`. Treat pointer segments as untrusted data. No upload endpoint, persistence or dispatch is wired in.
+
+The supported subset uses literal GET/POST paths, optional POST JSON bodies, exact response statuses, objects, required properties, arrays, scalar enums and inclusive numeric bounds. Quote YAML strings that resemble numbers or booleans. Only GET /items/1 maps to the fixture. This identity does not unlock Send.
+
+Limits are 1 MiB, 32 nested containers, 32 schema levels including reference hops and 10,000 expanded schema nodes. Each definition and each operation schema is a root. Each reference counts the target subtree again. Server URLs, examples, descriptions and extensions are discarded.
+
+After the Python setup above, the focused PowerShell command is `.venv\Scripts\python -m pytest -q tests/test_contracts.py`. Docker is unnecessary for this suite.
