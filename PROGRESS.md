@@ -18,6 +18,7 @@ Last updated: 2026-12-30 (IST date). Target submission: 2027-01-23.
 - [x] B3a — [Database design](docs/database-design.md) completed, statically reviewed and participant approved, including separate safely comparable observation changes. No migrations, database access or runtime verification. See [Build evidence](evidence/03-build.md#b3a-database-design).
 - [ ] **Next task — Personal laptop verification:** Finish B1 Docker worker isolation verification and B2 runtime tests, lint and B1 regressions per README/evidence. Record exact results and blockers; do not unlock Send until B1 succeeds. Keep office laptop free of project dependency installations and runtime tests.
 - [ ] B3b — Implement PostgreSQL/SQLAlchemy models, Alembic baseline, persistence and integration verification per approved database design only after B1/B2 runtime checks pass. Include separate `changedObservations` indices for comparable sanitized values, alongside `changedChecks`, and test withheld/unevaluated observations, missing versus null, and unchanged pass/fail with changed observed values.
+- [ ] Frontend integration — After B1/B2 verification, adopt TanStack Query with typed API layer, QueryClient, key factory, feature hooks, explicit invalidation and no automatic retries of non-idempotent mutations. Extract reusable UI primitives and semantic CSS tokens, component variants, responsive layouts and accessible loading/empty/error states; add component and workflow regression tests. Preserve the fail-closed execution gate. Apply the engineering standards in AGENTS.md to all remaining work. Complete in small increments alongside relevant backend features.
 - [ ] Remaining MVP implementation, testing, review, documentation, shipping and automation.
 
 ## Evidence and verification
@@ -45,3 +46,5 @@ Date | Task | Change | Verification | Evidence/commit/PR links | Next step/block
 2026-12-30 | B3a | Proposed PostgreSQL schema, transactions, cutover and verification plan | Static review only | [Design](docs/database-design.md) and [evidence](evidence/03-build.md#b3a-database-design) | Participant review and B1/B2 verification before B3b
 
 2026-12-30 | B3a approval | Participant approved database design; clarified comparisons for safe observations | Documentation review only, no runtime tests | [Design](docs/database-design.md) and [evidence](evidence/03-build.md#b3a-participant-approval--2026-12-30-ist) | B1/B2 verification before B3b
+
+2026-12-30 | Engineering standards | Participant approved TanStack Query and reusable, production-quality frontend and project conventions | Documentation coordination only, no dependencies installed or tests run | [AGENTS.md](AGENTS.md) | Implement after B1/B2 verification
