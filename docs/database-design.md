@@ -4,7 +4,7 @@ Drafted and approved by the participant on 2026-12-30 (IST). This specifies futu
 
 ## Authentication extension (approved 2026-12-30)
 
-[B3a-auth](auth-design.md) adds nine auth/RBAC/audit tables and actor attribution before B3b, superseding single-operator assumptions, the original seed/migration order and unscoped repository examples below. All domain queries are scoped to authorized project memberships; the initial local admin and original fixed fixture revision are created through protected bootstrap, never a default password. Fixed role/permission seeds are created by migration. Follow the extension for migration order, grants, session handling and acceptance tests. Existing domain constraints, comparison and worker isolation remain unchanged. Domain routes must not be exposed without authorization after persistence cutover.
+[B3a-auth](auth-design.md) adds nine auth/RBAC/audit tables and actor attribution before B3b, superseding single-operator and single-project assumptions, the original seed/migration order and unscoped repository examples below. All domain queries are scoped to an explicit project authorized by current Admin assignment or scoped membership; the initial local admin and original fixed fixture revision are created through protected bootstrap, never a default password. Fixed role/permission seeds are created by migration. Follow the extension for migration order, grants, session handling and acceptance tests. Existing domain constraints, comparison and worker isolation remain unchanged. Domain routes must not be exposed without authorization after persistence cutover.
 
 ## Identity and ownership
 
@@ -27,7 +27,7 @@ Every table includes `id uuid PRIMARY KEY` and `created_at timestamptz NOT NULL 
 
 | Table | Additional columns | Constraints |
 |---|---|---|
-| projects | slug text | Unique slug, fixed to `local` |
+| projects | slug text, name text, updated_at timestamptz, archived_at timestamptz nullable | Unique normalized immutable slug (seed `local`, not fixed); bounded nonempty synthetic name; archived timestamp null for active projects |
 | specifications | project_id → projects, format_version smallint | format_version = 1 for the normalized snapshot codec |
 | operations | specification_id → specifications, method text, path text, contract jsonb | Unique (specification_id, method, path). GET or POST. Path starts with /. Contract is an object |
 | test_cases | operation_id → operations | Identity only. Latest revision is derived |
@@ -45,7 +45,7 @@ Use SQL NULL for absent body and JSON null for an observed null. Preserve this d
 
 **Indexes.** Primary and unique indexes cover ID lookup, operation lists, latest revision by reverse scan, ordered results and one diagnosis per run. Add B-trees on specifications(project_id, created_at DESC, id DESC), test_cases(operation_id, created_at DESC, id DESC) and runs(revision_id, created_at DESC, id DESC). This covers all remaining child keys. History joins revisions and sorts across versions. Measure before duplicating case_id on runs or adding JSON indexes.
 
-**Enforcement.** Grant the application SELECT and INSERT on append-only records, SELECT alone on projects. Use a separate migration owner. For case locking grant only the minimum column UPDATE privilege required for row locking and block actual case updates with a rejecting trigger. Foreign keys alone cannot enforce nonempty child sets, check coverage or verdict consistency. Validate these in the sole transactional writer. Never edit or delete historical rows through the API.
+**Enforcement.** Grant the application SELECT and INSERT on append-only records, SELECT/INSERT and narrowly scoped UPDATE of name, updated_at and archived_at on projects; no DELETE or slug mutation. Project writes require Admin authorization and audit; retain historical rows. Use a separate migration owner. For case locking grant only the minimum column UPDATE privilege required for row locking and block actual case updates with a rejecting trigger. Foreign keys alone cannot enforce nonempty child sets, check coverage or verdict consistency. Validate these in the sole transactional writer. Never edit or delete historical rows through the API.
 
 ## Snapshot and disclosure policy
 
@@ -56,11 +56,13 @@ Use SQL NULL for absent body and JSON null for an observed null. Preserve this d
 
 ## SQLAlchemy boundaries and transactions
 
+ProjectRepository lists authorized projects, creates unique normalized slugs, updates metadata and archives/restores projects with audit. Admin is global; non-admins need membership and permission. Scope each domain repository to an explicit project ID and join through the parent chain; do not compare runs across projects. Archive gates all new domain mutations/admission (including Admin), retains read/export, and never deletes data. Serialize lifecycle changes against new admissions as described in [auth design](auth-design.md).
+
 Use one short-lived AsyncSession per unit of work. The service owns begin, commit and rollback. Repositories flush under that transaction and return detached typed snapshots. Keep ORM objects, SQL exceptions and lazy loads inside storage. Never hold a connection through worker execution or model calls.
 
 | Repository | Responsibility |
 |---|---|
-| SpecificationRepository | Insert a complete validated import, load a specification and resolve operation identity within the seed project |
+| SpecificationRepository | Insert a complete validated import, load a specification and resolve operation identity within the explicitly authorized project |
 | CaseRepository | Create case with first revision, lock and append, list latest per case and load pinned revisions |
 | RunRepository | Save a final run with results, read history pages and load both comparison inputs |
 | AnalysisRepository | Look up or insert one validated diagnosis for a failed run |
@@ -82,7 +84,7 @@ Build one allowlisted Comparison DTO for display and JSON attachment. Include bo
 ## Seed, cutover and lifecycle
 
 1. **Alembic baseline.** Review generated DDL offline first. Create all identity, project, domain and audit tables in the dependency order in [auth design](auth-design.md). Create constraints with tables, then secondary indexes, immutability guard and separate minimal auth grants. Seed project and role/permission definitions in the migration transaction; seed actor-attributed domain records during protected bootstrap using fixed IDs and frozen version-1 data (see auth design). Run a single migration job before API readiness. Fail closed on schema mismatch or an incomplete seed.
-2. **Seed.** After verified schema and local project seed, protected bootstrap creates the initial admin and membership and inserts one specification, GET /items/1 with the B1 integer id and quantity 200-response schema, one case and revision 1 with empty path/query/headers, absent body and empty checks. Preserve B1 revision UUID `00000000-0000-4000-8000-000000000001`. No fabricated history. Repeated startup verifies the bootstrap seed without recreating it; before bootstrap, keep protected API unavailable.
+2. **Seed.** After verified schema and local project seed, protected bootstrap creates the initial global Admin assignment and inserts one specification, GET /items/1 with the B1 integer id and quantity 200-response schema, one case and revision 1 with empty path/query/headers, absent body and empty checks. Preserve B1 revision UUID `00000000-0000-4000-8000-000000000001`. No fabricated history. Repeated startup verifies the bootstrap seed without recreating it; other projects may be created later via Admin UI/API; archived seed is not recreated. before bootstrap, keep protected API unavailable.
 3. **Cutover.** Replace [api.py](../backend/api.py) seed lookup, dictionary assignment and lookup with repositories. Preserve /seed and run response shapes. Process-local runs expire on restart. Propose no backfill or dual writes. Storage failures must never fall back to in-memory success.
 4. **Isolation.** Resolve the exact method/path against the compiled registry at read and dispatch. Persist no enabled flag, socket, target URL or trusted worker identity. Only item1 and normal are supported by [B1 protocol](../backend/protocol.py). Keep [ready()](../backend/execution.py), verified boot IDs, socket ownership/mode, isolated probes, capacity, rate limits, timeout and worker validation mandatory. Database readiness can only further restrict Send. Never add TCP fallback. Windows verification remains pending.
 5. **Retention.** Retain sanitized data across restarts until explicit local reset. Stop writers, confirm the dedicated target and loss of baselines, offer a protected backup, then recreate only the dedicated demo database and upgrade through the seed. Keep reset outside HTTP. External exports and backups require separate deletion.
