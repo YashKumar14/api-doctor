@@ -13,7 +13,7 @@ Live AI calls and public hosting remain deferred. No runtime verification is imp
 
 | Component | Owns | Boundary |
 |---|---|---|
-| frontend/ | React, TypeScript, Vite and Tailwind views for import, request editing, review, history and comparison | Use generated API types, accessible forms and text-only evidence. Keep drafts in memory. Never contact the target directly. |
+| frontend/ | React, TypeScript, Vite, Tailwind and planned TanStack Query views for import, request editing, review, history and comparison | Use typed API access, feature-scoped query/mutation hooks, reusable UI primitives, semantic CSS tokens, accessible forms and text-only evidence. Keep local drafts in memory; separate them from query-cached server state. Never automatically retry execution mutations or enable Send based on stale readiness. Never contact the target directly. |
 | backend/api | FastAPI routes, strict Pydantic wire types, orchestration, admission limits | Serve built UI and /api/v1 on the same loopback origin. Validate Host and Origin, require JSON for mutations except spec upload, reject cross-origin writes and disable permissive CORS. |
 | backend/contracts | Bounded parser, normalized operations, local reference resolution and response validation | No URL loader. Map imported operations to a compiled fixture registry by exact method and path. Unmatched operations are view-only. |
 | backend/execution | Admission, worker protocol, monotonic deadline and response capture | Accept only a typed fixture key and validated input. No database credentials inside workers. |
@@ -131,3 +131,7 @@ Mock generation reads the selected normalized operation and proposes 2, 0 and 1 
 - U1.6–7, Playwright and PostgreSQL: keyboard-only import, generate, edit, run, restart, switch variant, fail schema, diagnose, compare and verify downloaded JSON. Reject edited baselines. Reset and repeat. GitHub Actions should lint, typecheck, test and build with mock AI only.
 
 The participant approved the architecture; the B1 isolation and latency gates above remain unverified until implementation.
+
+## Frontend engineering standard
+
+During frontend integration after B1/B2 verification, migrate initial fetch/useEffect server state to TanStack Query, provide reusable data-driven components and semantic Tailwind/CSS design tokens, test accessible responsive layouts and UI states, and preserve the worker gate. Follow [AGENTS.md](../AGENTS.md) for the engineering quality criteria. This is a planned integration, not a dependency already installed.
