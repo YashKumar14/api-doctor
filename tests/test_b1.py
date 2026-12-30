@@ -1,13 +1,17 @@
 import asyncio
+import stat
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
 
 import api
 import execution
 import fixture
+import protocol
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from protocol import LIMIT, Job, read
+from protocol import LIMIT, Job, Ready, read
 
 BASE = "http://127.0.0.1:8000"
 client = TestClient(api.app, base_url=BASE, headers={"origin": BASE})
@@ -88,7 +92,13 @@ def test_frame_limit():
 
 
 def test_compose():
-    services = yaml.safe_load(Path("compose.yaml").read_text())["services"]
+    config = yaml.safe_load(Path("compose.yaml").read_text())
+    services = config["services"]
+    # Docker Desktop suppresses published ports on internal-only networks.
+    assert not config["networks"]["local"].get("internal", False)
+    assert services["api"]["networks"] == ["local"]
+    assert services["api"]["cap_drop"] == ["ALL"]
+    assert services["api"]["read_only"]
     for name in ["first", "second"]:
         worker = services[name]
         assert worker["network_mode"] == "none" and worker["cap_drop"] == ["ALL"]
@@ -105,3 +115,48 @@ def test_restarted_worker_locks_send(monkeypatch, tmp_path):
     execution.GATE.write_text("first,old")
     assert not asyncio.run(execution.ready())
     assert client.post(url, json=job).status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("mode", "uid", "duplicate", "expected"),
+    [
+        (stat.S_IFSOCK | 0o600, 10001, False, True),
+        (stat.S_IFREG | 0o600, 10001, False, False),
+        (stat.S_IFSOCK | 0o660, 10001, False, False),
+        (stat.S_IFSOCK | 0o600, 10002, False, False),
+        (stat.S_IFSOCK | 0o600, 10001, True, False),
+    ],
+)
+def test_socket_gate(monkeypatch, tmp_path, mode, uid, duplicate, expected):
+    slots = (Mock(), Mock())
+    for slot in slots:
+        slot.lstat.return_value = Mock(st_mode=mode, st_uid=uid)
+    first = uuid4()
+    boots = [first, first if duplicate else uuid4()]
+    replies = [Ready(boot=boot, isolated=True) for boot in boots]
+    gate = tmp_path / "gate"
+    gate.write_text(",".join(map(str, boots)))
+    monkeypatch.setattr(execution, "GATE", gate)
+    monkeypatch.setattr(execution, "SLOTS", slots)
+    monkeypatch.setattr(execution, "os", Mock(getuid=lambda: 10001))
+    monkeypatch.setattr(execution, "exchange", AsyncMock(side_effect=replies))
+    assert asyncio.run(execution.ready()) is expected
+
+
+def test_probe_exchange_closes_socket(monkeypatch):
+    async def exercise():
+        reply = Ready(boot=uuid4(), isolated=True)
+        payload = reply.model_dump_json().encode()
+        reader = asyncio.StreamReader()
+        reader.feed_data(len(payload).to_bytes(4, "big") + payload)
+        writer = Mock(drain=AsyncMock(), wait_closed=AsyncMock())
+        connect = AsyncMock(return_value=(reader, writer))
+        monkeypatch.setattr(asyncio, "open_unix_connection", connect, raising=False)
+        assert await protocol.exchange("/slot/worker.sock", "probe") == reply
+        frame = writer.write.call_args.args[0]
+        assert int.from_bytes(frame[:4], "big") == len(frame[4:])
+        assert Job.model_validate_json(frame[4:]).action == "probe"
+        writer.close.assert_called_once()
+        writer.wait_closed.assert_awaited_once()
+
+    asyncio.run(exercise())

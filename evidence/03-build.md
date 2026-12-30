@@ -1,4 +1,4 @@
-# Build — B1 and B2 verification pending
+# Build — B1 and B2 verified on Windows
 
 2026-12-30 IST. Codex with IDE workspace context and PowerShell. Exact displayed model and IDE host unknown. Started at clean main 5ef6a68. Prompt: “Read AGENTS.md and complete the next pending task in PROGRESS.md.”
 
@@ -52,3 +52,37 @@ Participant asked whether user/role tables and JWT are needed, then approved ext
 ## B3a project and RBAC revision — 2026-12-30 IST
 
 Participant approved exclusive Admin management of users, roles, permissions and projects, and requested replacing separate system/project administrator roles with one global Admin. ChatGPT revised the existing [auth design](../docs/auth-design.md), [database design](../docs/database-design.md), requirements, architecture and project instructions. Retain the existing 17 proposed tables, make project slugs unique rather than fixed, support project creation/metadata/archive/restore, scope non-admin access and cross-project tests, and keep admin management reserved. One sample seed remains; no public hosting, new destinations or extra execution capacity. Documentation only, no Codex IDE session, source changes, migrations, dependency installs or runtime tests. B1/B2 verification still gates B3b/B3c.
+
+## Personal laptop verification
+
+2026-12-31 IST. Codex IDE context and PowerShell, exact displayed model unknown. Clean main at 9e25fe7. Participant requested B1 Docker isolation and B2 runtime checks, fixes, evidence and review before committing. No B3b work, credentials, hosting or live AI. This entry supersedes earlier pending status.
+
+### Docker Desktop
+
+- Initial docker version found no running engine. docker desktop start and docker version confirmed Desktop 4.103.0, Linux Engine 29.10.2. docker compose config --quiet and docker compose up --build -d succeeded.
+- First .\verify.ps1 stopped because the OS environment variable was absent. docker compose ps and docker inspect api-doctor-api-1 --format '{{json .HostConfig.PortBindings}} {{json .NetworkSettings.Ports}}' showed a requested loopback binding but an empty effective mapping. The loopback GET was refused. docker compose exec -T api python execution.py returned two distinct boot IDs.
+- Used PowerShell 7 platform detection and checked the local Docker Desktop named pipe. Changed only the API network to a dedicated bridge. API process prebinds its listener, then applies the shared seccomp policy and tests denied IPv4/IPv6 creation before serving. The restriction is process-level. Workers still use network_mode none, unique socket volumes and no TCP fallback.
+- docker compose down, docker compose config --quiet and docker compose up --build -d recreated the network. docker compose ps showed 127.0.0.1:8000->8000/tcp only. Final .\verify.ps1 passed. Before verification, POST returned 503 isolation_unverified. Both workers ran as UID 10001, socket mode 0600, denied IPv4 and IPv6 creation with EPERM and returned fresh boot IDs after individual SIGKILL and explicit Compose starts.
+- Final seeded run c144547b-1320-4f72-a1f0-c4f4fe73ad6f returned fixture HTTP 200, {"id":1,"quantity":2}, unchecked, 2.72917 ms local fixture plus IPC. No external latency claim. Stack left running. HTTP smoke test and component tests only, no browser automation.
+
+### Local checks
+
+Python 3.13.17 and Node 24.6.0. Commands from repository root.
+
+- .venv\Scripts\python -m pip install -r requirements-dev.txt found requirements satisfied. .venv\Scripts\python -m pip check found no broken requirements.
+- .venv\Scripts\ruff check --fix tests/test_contracts.py corrected one import grouping issue. .venv\Scripts\ruff check backend demo-api tests passed.
+- .venv\Scripts\python -m pytest -q tests/test_contracts.py passed 47. .venv\Scripts\python -m pytest -q passed 61 including six added socket metadata, identity and framing regressions. One Starlette HTTPX TestClient deprecation warning remains.
+- npm.cmd --prefix frontend ci --legacy-peer-deps installed 198 packages, audit reported zero vulnerabilities. npm.cmd --prefix frontend run lint passed TypeScript checks. npm.cmd --prefix frontend test passed 2. npm.cmd --prefix frontend run build passed with 29 modules.
+- git diff --check passed with Windows line ending warnings. Review pending, no commit or PR.
+
+### Local coverage only
+
+~~~powershell
+$env:COVERAGE_FILE='.venv/.coverage'
+.venv\Scripts\python -m pip install -q pytest-cov
+.venv\Scripts\python -m pytest -q --cov=backend --cov=demo-api --cov-report=xml:.venv/coverage.xml --cov-report=term
+npm.cmd --prefix frontend install --no-save --package-lock=false --legacy-peer-deps @vitest/coverage-v8@4.1.12
+npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportsDirectory=node_modules/.coverage
+~~~
+
+Python measured 459/561 statements (82% rounded). Windows pytest does not instrument Linux container processes. Vitest reported App.tsx only, 20/23 lines and 20/27 statements. XML and LCOV are local ignored artifacts. SonarQube new-code gate and scan remain pending. Next step is participant review before B3b.

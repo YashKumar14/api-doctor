@@ -1,39 +1,21 @@
 import asyncio
-import errno
 import os
-import socket
 from pathlib import Path
 from uuid import uuid4
 
-import pyseccomp as seccomp
 from fixture import execute
+from isolation import restrict
+from isolation import verify as verify_sockets
 from protocol import Job, Ready, read, write
 
 SOCKET = Path("/slot/worker.sock")
 BOOT = uuid4()
 
 
-def restrict():
-    policy = seccomp.SyscallFilter(defaction=seccomp.ALLOW)
-    for syscall in ("socket", "socketpair"):
-        policy.add_rule(
-            seccomp.ERRNO(errno.EPERM),
-            syscall,
-            seccomp.Arg(0, seccomp.NE, socket.AF_UNIX),
-        )
-    policy.load()
-
-
 def verify():
     if os.getuid() != 10001 or set(os.listdir("/sys/class/net")) != {"lo"}:
         raise RuntimeError("unexpected identity or network")
-    for family in (socket.AF_INET, socket.AF_INET6):
-        try:
-            with socket.socket(family):
-                raise RuntimeError("IP socket permitted")
-        except PermissionError as exc:
-            if exc.errno != errno.EPERM:
-                raise
+    verify_sockets()
 
 
 async def serve(reader, writer):

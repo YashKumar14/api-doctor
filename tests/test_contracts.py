@@ -3,7 +3,6 @@ import socket
 
 import pytest
 import yaml
-
 from contracts import ContractError, parse_contract
 
 JSON = "application/json"
