@@ -48,3 +48,5 @@ Date | Task | Change | Verification | Evidence/commit/PR links | Next step/block
 2026-12-30 | B3a approval | Participant approved database design; clarified comparisons for safe observations | Documentation review only, no runtime tests | [Design](docs/database-design.md) and [evidence](evidence/03-build.md#b3a-participant-approval--2026-12-30-ist) | B1/B2 verification before B3b
 
 2026-12-30 | Engineering standards | Participant approved TanStack Query and reusable, production-quality frontend and project conventions | Documentation coordination only, no dependencies installed or tests run | [AGENTS.md](AGENTS.md) | Implement after B1/B2 verification
+
+2026-12-30 | Backend engineering standards | Participant requested reusable, data-driven and secure backend engineering; expanded required architecture, database, security and test standards in AGENTS.md | Documentation only; no dependencies installed, source code changed or tests run | [AGENTS.md](AGENTS.md) | Apply in all remaining slices, preserving B1/B2 verification and B3b gates
