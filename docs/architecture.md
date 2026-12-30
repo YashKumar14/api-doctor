@@ -1,6 +1,6 @@
 # API Doctor architecture — approved
 
-P1 design against the [approved requirements](requirements.md). One seeded local project and synthetic data; the original single-operator assumption is superseded by the approved authentication/RBAC extension. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
+P1 design against the [approved requirements](requirements.md). One seeded sample project, administrator-created additional local projects and synthetic data; the original single-operator/single-project assumptions are superseded by the approved authentication/RBAC extension. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
 
 ## Approval conditions
 
@@ -11,7 +11,7 @@ Live AI calls and public hosting remain deferred. No runtime verification is imp
 
 ## Authentication and authorization extension (approved 2026-12-30)
 
-See [B3a-auth design](auth-design.md) for detailed identities, JWT and rotating opaque refresh sessions, role/permission scopes, audit, protected bootstrap, endpoints, and project authorization tests. Keep local-only hosting, synthetic targets, same-origin checks and worker isolation. Passwords and session secrets never reach the worker or AI provider. The B1 scaffold is temporary and does not provide user authentication; the persistent API must not expose unauthenticated domain endpoints. B3b adds the identity-schema and ownership baseline; B3c implements and verifies auth and RBAC before persistence-backed API access. System-admin-only in-app user, role, supported permission and membership administration is enforced on API/service boundaries; project admins cannot administer identities or grant privileges. React login, access control UX and auth-cache invalidation follow the same feature-based frontend standards. Public hosting still requires a separate security review.
+See [B3a-auth design](auth-design.md) for detailed identities, JWT and rotating opaque refresh sessions, role/permission scopes, audit, protected bootstrap, endpoints, and project authorization tests. Keep local-only hosting, synthetic targets, same-origin checks and worker isolation. Passwords and session secrets never reach the worker or AI provider. The B1 scaffold is temporary and does not provide user authentication; the persistent API must not expose unauthenticated domain endpoints. B3b adds the identity-schema and ownership baseline; B3c implements and verifies auth and RBAC before persistence-backed API access. The sole global Admin role manages users, roles, permissions, projects and memberships in-app and can access all projects. Developer, Tester, Viewer and custom roles are project-scoped only. All domain routes, query keys and repository operations are project-scoped; archived projects are read-only until restored by Admin. Keep isolation and global execution caps independent of role and project. React login, access control UX and auth-cache invalidation follow the same feature-based frontend standards. Public hosting still requires a separate security review.
 
 ## Boundaries and deployment
 
@@ -67,7 +67,7 @@ erDiagram
     RUN ||--o| ANALYSIS : explains
 ~~~
 
-Use UUID primary keys, non-null parent foreign keys and UTC creation times. Seed one project. Specifications are immutable normalized snapshots. Enforce unique (specification, method, path), (case, revisionNumber) and (run, checkIndex). Revisions hold ordered checks and sanitized request JSON. Edits append a revision under a case lock. Reject stale edits. Store variant, elapsed microseconds, nullable status, safe body, error code and verdict on each run. Results retain expected, observed and outcome by check index. Analysis has a unique run reference and source label. Compute comparisons on demand. Keep history across restarts until explicit local reset.
+Use UUID primary keys, non-null parent foreign keys and UTC creation times. Seed one sample project, allow Admin to create more, and scope domain access to the selected authorized project. Specifications are immutable normalized snapshots. Enforce unique (specification, method, path), (case, revisionNumber) and (run, checkIndex). Revisions hold ordered checks and sanitized request JSON. Edits append a revision under a case lock. Reject stale edits. Store variant, elapsed microseconds, nullable status, safe body, error code and verdict on each run. Results retain expected, observed and outcome by check index. Analysis has a unique run reference and source label. Compute comparisons on demand. Keep history across restarts until explicit local reset.
 
 ## HTTP contract
 
@@ -127,7 +127,7 @@ Mock generation reads the selected normalized operation and proposes 2, 0 and 1 
 | Milestone | Acceptance gate |
 |---|---|
 | B1 through Jan 1 | Scaffold UI, backend and worker. Use a seeded synthetic operation and in-memory repository for one end-to-end request. Document real commands and prove isolation before enabling Send. |
-| Jan 2–8 | Add revised Alembic baseline, protected bootstrap, authentication/RBAC and audit, then integrate import, cases, execution, checks and history. Test fresh upgrade, rollback on disposable data, re-upgrade, restart persistence, foreign keys and atomic rejection against PostgreSQL. Run migrations once before API readiness. Back up before later upgrades and restore on destructive failure. |
+| Jan 2–8 | Add revised Alembic baseline, protected bootstrap, authentication/RBAC, project management and audit, then integrate import, cases, execution, checks and history. Test fresh upgrade, rollback on disposable data, re-upgrade, restart persistence, foreign keys and atomic rejection against PostgreSQL. Run migrations once before API readiness. Back up before later upgrades and restore on destructive failure. |
 | Jan 9–15 | Add mock generation, diagnosis, comparison and export. Review security and run end-to-end tests. |
 | Jan 16–22 | Verify clean-clone Compose setup, migrations, reset instructions, API docs, CI and release smoke test. Preserve evidence for each stage. |
 
