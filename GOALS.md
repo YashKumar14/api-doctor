@@ -7,7 +7,7 @@ Build with Codex One-Month Challenge. Workshop: December 26, 2026. Target submis
 Developers lose time manually constructing API tests, diagnosing unexpected responses, and identifying regressions. API Doctor combines deterministic API testing with AI-assisted test generation and evidence-based debugging.
 
 ## MVP
-- Secure local multi-user login with JWT access and rotating opaque refresh sessions, database-backed RBAC, project membership and audit; administrator provisioning, one seeded project only.
+- Secure local multi-user login with JWT access and rotating opaque refresh sessions, database-backed RBAC, project membership and audit; one global Admin, administrator provisioning, multi-project creation/archival and scoped assignments; one seeded sample project.
 - Build and execute REST requests against an approved synthetic demo API; display status, response and latency.
 - Import OpenAPI JSON/YAML, identify endpoints, validate response schemas.
 - Generate editable positive, negative and boundary tests from endpoint specifications.
