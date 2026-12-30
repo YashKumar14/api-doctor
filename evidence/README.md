@@ -5,8 +5,8 @@ This directory tracks genuine Build with Codex lifecycle evidence. The setup doc
 | Stage | Planned file | Status |
 |---|---|---|
 | Understand | [01-understand.md](01-understand.md) | U1 recorded, U2 approved |
-| Plan | [02-plan.md](02-plan.md) | Draft ready for participant review |
-| Build | 03-build.md | Pending |
+| Plan | [02-plan.md](02-plan.md) | P1 recorded and participant approved |
+| Build | 03-build.md | B1 ready |
 | Test | 04-test.md | Pending |
 | Review | 05-review.md | Pending |
 | Document | 06-document.md | Pending |
