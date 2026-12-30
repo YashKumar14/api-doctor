@@ -1,6 +1,6 @@
-# B3a PostgreSQL design
+# B3a PostgreSQL design — approved
 
-Draft for participant review, 2026-12-30. This specifies future B3b work under the [approved architecture](architecture.md) and [MVP requirements](requirements.md). B1 still uses process memory. B2 parses offline. No migration or database has been run.
+Drafted and approved by the participant on 2026-12-30 (IST). This specifies future B3b work under the [approved architecture](architecture.md) and [MVP requirements](requirements.md). B1 still uses process memory. B2 parses offline. No migration or database has been run.
 
 ## Identity and ownership
 
@@ -71,9 +71,9 @@ Use one short-lived AsyncSession per unit of work. The service owns begin, commi
 
 For GET /runs resolve the optional cursor UUID within the requested case. Reject unknown or foreign cursors with 404. Order by (created_at, id) descending across revisions, restrict to tuples strictly below the cursor and fetch 51. Return at most 50 with the last returned UUID as next only if another row exists. Fetch results ordered by check_index after paging runs. Newer inserts appear on refresh.
 
-Resolve both run IDs within the project. Return 404 if missing and 409 unless revision, operation and specification UUIDs all match. A variant change is allowed. Only pass → fail is a regression. Preserve errors separately. Compare nullable statuses and aligned passed flags by index. Report schemaChanged as null when absent or unevaluated, otherwise true if any schema outcome changed. For example, a passing normal run followed by a missingField failure on the same revision is a regression. An edited revision is incomparable even if its checks look identical.
+Resolve both run IDs within the project. Return 404 if missing and 409 unless revision, operation and specification UUIDs all match. A variant change is allowed. Only pass → fail is a regression. Preserve errors separately. Compare nullable statuses and aligned passed flags by index. `changedChecks` lists pass/fail flips when both outcomes exist. Separately, `changedObservations` lists evaluated check indices where safely disclosed actual values differ, even if pass/fail is unchanged. Use typed structural equality and distinguish missing from JSON null; withheld/redacted observations are incomparable, never reported as equal or changed. No comparison may disclose unsafe evidence. Report schemaChanged as null when absent or unevaluated, otherwise true if any schema outcome changed. For example, a passing normal run followed by a missingField failure on the same revision is a regression. An edited revision is incomparable even if its checks look identical.
 
-Build one allowlisted Comparison DTO for display and JSON attachment. Include both sanitized Run projections, ordered results, regression, statusChanged, schemaChanged and changedChecks. Omit raw contracts, input secrets, database metadata and analysis text. Reapply disclosure policy on reads and fail closed if a snapshot is unsafe.
+Build one allowlisted Comparison DTO for display and JSON attachment. Include both sanitized Run projections, ordered results, regression, statusChanged, schemaChanged, changedChecks and changedObservations. Omit raw contracts, input secrets, database metadata and analysis text. Reapply disclosure policy on reads and fail closed if a snapshot is unsafe.
 
 ## Seed, cutover and lifecycle
 
@@ -95,12 +95,14 @@ Use isolated disposable PostgreSQL databases and separate connections for concur
 | Snapshot round trip | Equivalent JSON/YAML, shared references, sorted checks by original index, bounds, absent body versus JSON null, missing fields, unsafe projections and size limits |
 | Concurrent edits and diagnosis | One append and one 409, unchanged baseline, one analysis row, no lock held during dispatch |
 | Run outcomes and failures | All verdicts, exact threshold and just above, storage outage before and after dispatch, no automatic retries, closed gate produces no run |
-| History and export | More than 50 tied timestamps across revisions, no gaps or duplicates on fixed data, foreign cursor rejected, variant comparison and edited revision rejection, identical safe UI/download data, no seeded secret markers in any sink |
+| History and export | More than 50 tied timestamps across revisions, no gaps or duplicates on fixed data, foreign cursor rejected, variant comparison and edited revision rejection, observations changed despite unchanged verdict, withheld observations excluded, identical safe UI/download data, no seeded secret markers in any sink |
 | Reset and recovery | Explicit disposable reset removes baselines, restores only seed and leaves unrelated databases intact. Rehearse backup recovery |
 
-## Decisions for participant review
+## Approved decisions
 
-- **Projection and size.** Propose a reviewed synthetic vocabulary and a 1 MiB aggregate encoded contract cap in addition to the upload limit. This can reject otherwise parseable B2 documents. A shared specification dictionary would reduce duplication but complicate independent operation reads.
+- **Projection and size.** Use a reviewed synthetic vocabulary and a 1 MiB aggregate encoded contract cap in addition to the upload limit. This can reject otherwise parseable B2 documents. A shared specification dictionary would reduce duplication but complicate independent operation reads.
 - **Fixture coverage.** B2 currently accepts literal paths. The planned templated GET, POST execution, parameters and missingField require separate parser, registry and worker work. The schema reserves future variants without enabling them.
-- **Comparison semantics.** Propose changedChecks contains only flipped pass flags evaluated on both sides. An error contributes no changed indices. Status comparison treats null versus an integer as changed. Confirm these choices for the wire contract.
-- **Cutover and durability.** Confirm discarding ephemeral B1 runs and accepting the dispatch-to-commit gap. Durable execution tracking would require a separate attempt lifecycle and recovery policy.
+- **Comparison semantics.** Keep changedChecks for pass/fail flips and add changedObservations for comparable, sanitized observed values that change without necessarily changing verdict. An error contributes no unevaluated check indices. Status comparison treats null versus an integer as changed.
+- **Cutover and durability.** Accept discarding ephemeral B1 runs and the dispatch-to-commit gap. Durable execution tracking would require a separate attempt lifecycle and recovery policy.
+
+B3b implementation remains gated on passing B1 Windows/Docker isolation verification and B2 parser/runtime/regression checks. No database migrations or runtime tests have been executed by this approval.
