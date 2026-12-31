@@ -20,7 +20,7 @@ python -m venv .venv
 npm.cmd --prefix frontend ci --legacy-peer-deps
 npm.cmd --prefix quality install --ignore-scripts --no-audit --no-fund
 .venv\Scripts\ruff check backend demo-api tests
-.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py
+.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py
 .venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql
 pwsh -NoProfile -File .\tests\storage\verify.ps1
 $env:COVERAGE_FILE='.venv/.coverage'
@@ -59,3 +59,17 @@ Invoke-TestStack run --rm migrate
 The migrate service defaults to alembic upgrade head. The script supplies the bootstrap fixtures, PostgreSQL coverage volumes and full test invocations. Playwright calls verify.ps1 on its own disposable browser stack. Confirm locked Send before verification, worker restart and IP denial, then authenticated execution and persisted history. Do not reuse an existing database for either test.
 
 CI pins Python 3.13.18 and Node 24.24.0 to the successful Linux run. Record Windows versions and any platform-only packages. Check GitHub Actions for the exact PR head and compare both coverage report paths against sonar-project.properties. Use a private SONAR_TOKEN and a preconfigured local server on port 9000 only. Verify the new-code baseline, hotspot dispositions and metrics in the server UI. Never commit scanner credentials.
+
+### Configuration verification
+
+The [hosted workflow on d0b8e50](https://github.com/YashKumar14/api-doctor/actions/runs/52955085797) passed 160 pytest tests (one existing Starlette warning) and 12 Vitest tests. Python statement coverage was 71%, including 52/52 settings statements. Frontend statements were 84.42%, lines 86.45% and branches 74.89%. These figures precede two follow-up tests for readiness and absolute expiry. See the current PR head for final hosted checks.
+
+Run the complete checklist above on the personal laptop with default values first. The following additional checks require a personal Windows environment. The Compose template validation does not require displaying secret file contents.
+
+~~~powershell
+.venv\Scripts\python -m pytest -q tests/test_settings.py tests/test_session_policy.py tests/test_auth_http.py tests/test_auth.py tests/test_b1.py
+npm.cmd --prefix frontend test -- App.test.tsx
+docker compose --env-file .env.example -f compose.yaml -f compose.storage.yaml config --quiet
+~~~
+
+After the README key setup, validate the effective stack with `docker @stack config --quiet`. In a separate disposable stack, check that changing DOCTOR_ACCESS_SECONDS to 120 schedules refresh at about 96 seconds. Test a session capped at 3600 seconds, a smaller pool, lower admission rates and a shortened worker deadline. Verify invalid overrides stop startup before requests are served. Check actual peer role, socket permissions, denied IP sockets, worker restart, exact Host/Origin rejection and absence of secret values in browser assets, worker environments and logs. Restore defaults, recreate affected containers and rerun verification. Never print the signing file. Docker, PostgreSQL, browser E2E and SonarQube remain pending.

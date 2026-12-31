@@ -168,3 +168,13 @@ def test_pool_options_preserve_peer_and_no_overflow(monkeypatch):
         "connect_timeout": 4,
         "options": "-c timezone=UTC -c statement_timeout=2000 -c lock_timeout=500",
     }
+
+
+def test_readiness_uses_configured_deadline(monkeypatch):
+    timeout = Mock(wraps=asyncio.timeout)
+    monkeypatch.setattr(execution, "asyncio", Mock(timeout=timeout))
+    monkeypatch.setattr(execution, "settings", Settings(probe_ms=250))
+    monkeypatch.setattr(execution, "GATE", Mock(read_text=Mock(return_value="boots")))
+    monkeypatch.setattr(execution, "probe", AsyncMock(return_value="boots"))
+    assert asyncio.run(execution.ready())
+    timeout.assert_called_once_with(0.25)

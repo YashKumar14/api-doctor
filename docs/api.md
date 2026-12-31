@@ -4,7 +4,7 @@ Use the same loopback origin as the UI and prefix all paths with /api/v1. Send t
 
 ## Sessions
 
-- POST /auth/login accepts username and password. POST /auth/refresh rotates the opaque doctor_refresh cookie. Both return accessToken. JWT lifetime is at most 15 minutes and the session has an absolute seven-day limit. The HttpOnly SameSite Strict cookie is limited to /api/v1/auth. Local HTTP requires a trusted machine and other local services. Never publish this configuration.
+- POST /auth/login accepts username and password. POST /auth/refresh rotates the opaque doctor_refresh cookie. Both return accessToken and expiresIn, a positive integer in seconds capped by the remaining session lifetime. The browser schedules rotation at 80% of this interval and lets the last partial minute expire without another rotation. JWT lifetime is at most 15 minutes and a new session lasts at most seven days. Both can be shortened through the [runtime settings](../README.md#runtime-configuration). The HttpOnly SameSite Strict cookie is limited to /api/v1/auth. Local HTTP requires a trusted machine and other local services. Never publish this configuration.
 - POST /auth/logout revokes the session. POST /auth/password takes current and password and revokes all sessions for that account. New passwords require 15–128 characters.
 - GET /auth/me returns identity and system permissions. GET /projects returns visible projects with current rights. Lists here and in management use offset in pages of 50.
 

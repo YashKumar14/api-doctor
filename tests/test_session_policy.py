@@ -148,3 +148,19 @@ def test_concurrent_password_reset_cannot_be_overwritten(db, accounts):
         asyncio.run(accounts.change(principal, form))
     assert caught.value.status == 401
     db.execute.assert_not_awaited()
+
+
+def test_login_uses_configured_absolute_session_lifetime(db, accounts):
+    accounts.security.config.session_seconds = 3600
+    accounts.security.matches = AsyncMock(return_value=True)
+    db.scalar.side_effect = ["synthetic", uuid4(), "synthetic"]
+    form = Login(username="Demo", password=secrets.token_urlsafe(24))
+    before = datetime.now(UTC)
+    pair = asyncio.run(accounts.login(form))
+    after = datetime.now(UTC)
+    create, _, token = [call.args[0] for call in db.execute.await_args_list]
+    expiry = create.compile().params["absolute_expires_at"]
+    assert before + timedelta(hours=1) <= expiry <= after + timedelta(hours=1)
+    assert token.compile().params["expires_at"] == expiry
+    assert 0 < pair.seconds <= 3600
+    assert pair.access_seconds == 900

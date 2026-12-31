@@ -26,3 +26,9 @@ Codex read draft PR 1 and compared the available temporary source snapshot with 
 The existing HTTP guards protected management calls. Added explicit reserved permission checks before service-level operations and target lookups as defense in depth. The database already prohibited deleting default roles, but the UI offered deletion and unused default roles could surface a generic storage failure. Expose builtIn from the backend, hide the action and return 409 for protected project roles. Preserve project permission editing. Added tests for denied service entry, reserved grants, last-Admin protection, account revocation, concurrent credential changes and the role UI. Database behavior still requires the disposable suite.
 
 No office dependency installation, Docker, SonarQube, service startup or system changes. Local review used Python AST parsing, node --check and changed-file whitespace inspection. Hosted CI runs independently.
+
+### B3c configuration review
+
+Reviewed the backend, Compose, worker image inputs, frontend token schedule and existing checks. Fixed the dependency between the previous 12-minute timer and fixed 15-minute JWT lifetime. The server now sends a bounded expiresIn field. No browser environment variable or public settings endpoint. Known malformed runtime settings fail without echoing values. Unrecognized names are ignored and cannot override fixed security policies. The audit maintenance setting remains explicit and owner-only. See [configuration decisions](../docs/architecture.md#b3c-configuration-boundary).
+
+Static checks used Python ast.parse, node --check frontend/api.ts and git diff --no-index --check against the prior source. No syntax or whitespace diagnostics. CI can check YAML mappings but cannot establish effective Docker mounts or isolation on the target laptop. Rate counters remain process-local. Changing session duration affects newly created families only.

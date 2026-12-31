@@ -173,3 +173,9 @@ Local HTTP only. Protect the signing file and backups. Session throttling is per
 ## B3c review follow-up — 2026-12-31 IST
 
 Codex used GitHub source access, terminal editing, static parsing and remote feature commits. See [findings](05-review.md), [deferred tests](04-test.md) and [automation](08-automate.md). The earlier personal-laptop test and coverage figures apply only to the earlier source. This head requires fresh verification before merge.
+
+## B3c runtime configuration — 2026-12-31 IST
+
+Codex IDE conversation, Bash and GitHub connector. Exact displayed model unknown. Participant requested configuration changes solely on feature/b3c-auth-rbac before personal verification. Checked PR 1 and both remote tips. The original IDE checkout path was unavailable. Used a separate temporary copy of source files verified against the B3c Git tree at 3484235. No local installs, Docker, scanner, system changes or elevated access. Published only B3c changes.
+
+Added immutable Pydantic settings, explicit Compose variable forwarding, a safe root example, bounded token, password attempt, execution and pool parameters and a browser refresh schedule based on expiresIn. The API alone mounts the key. The [configuration audit](../docs/architecture.md#b3c-configuration-boundary) identifies fixed safeguards. No new dependency or schema migration. See [verification](04-test.md#configuration-verification) and [hosted evidence](08-automate.md#configuration-checks).

@@ -71,3 +71,5 @@ Date | Task | Change | Verification | Evidence/commit/PR links | Next step/block
 2026-12-31 | B3c pre-merge follow-up | Management guards, built-in role protection, credential race tests and CI pins | [Review](evidence/05-review.md), [hosted baseline](evidence/08-automate.md) | Keep PR 1 in draft pending [personal verification](evidence/04-test.md). No B4.
 
 2026-12-31 | B3c hosted checks | [Pinned CI passed on 2fa13b9](https://github.com/YashKumar14/api-doctor/actions/runs/52932511034), 126 Python and 10 UI tests | Added focused HTTP auth regressions for the next CI run | [PR 1](https://github.com/YashKumar14/api-doctor/pull/1) remains draft pending personal verification
+
+2026-12-31 | B3c configuration | Centralized validated limits, Compose forwarding and access-aware browser refresh | [Initial hosted run](https://github.com/YashKumar14/api-doctor/actions/runs/52955085797) passed 160 pytest and 12 Vitest tests | [Evidence](evidence/03-build.md#b3c-runtime-configuration--2026-12-31-ist) | Keep PR 1 draft pending final hosted and personal-laptop checks
