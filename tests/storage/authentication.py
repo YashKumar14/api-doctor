@@ -2,7 +2,7 @@
 
 import asyncio
 import secrets
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 from api import create_app
@@ -10,7 +10,7 @@ from auth.security import COOKIE, Security
 from auth.sessions import Accounts
 from isolation import restrict, verify
 from pydantic import SecretStr
-from sqlalchemy import update
+from sqlalchemy import select, update
 from storage.database import Database
 from storage.schema import users
 
@@ -78,7 +78,26 @@ async def denied(browser, status, key):
         )
 
 
-async def exercise(app):
+async def check_reset(db, admin, member, account_id):
+    path = f"/admin/users/{account_id}/password"
+    async with db.transaction() as session:
+        await session.execute(
+            select(users.c.id).where(users.c.id == UUID(account_id)).with_for_update()
+        )
+        error = await admin.call("POST", path, 503, {"password": PASSWORD})
+        assert error["code"] == "storage_unavailable"
+    await member.call("GET", "/auth/me")
+    response = await admin.client.post(ROOT + path, json={"password": PASSWORD})
+    assert response.status_code == 204
+    events = await admin.call("GET", "/admin/audit")
+    assert events[0]["request_id"] == response.headers["X-Request-ID"]
+    assert 2 <= len(events) <= 50
+    shifted = await admin.call("GET", "/admin/audit?offset=1")
+    assert shifted[: len(events) - 1] == events[1:]
+    await admin.call("GET", "/admin/audit?offset=100001", 422)
+
+
+async def exercise(app, db):
     admin = Browser(app)
     await denied(admin, 401, uuid4())
     await admin.login("synthetic", "incorrect", 401)
@@ -199,9 +218,7 @@ async def exercise(app):
     )
     await member.call("GET", "/auth/me", 401)
     await member.login(name, PASSWORD + "a")
-    await admin.call(
-        "POST", f"/admin/users/{account['id']}/password", 204, {"password": PASSWORD}
-    )
+    await check_reset(db, admin, member, account["id"])
     await member.call("GET", "/auth/me", 401)
     await member.login(name)
     await admin.call("PATCH", f"/admin/users/{account['id']}", 204, {"active": False})
@@ -252,7 +269,7 @@ async def run():
                 .where(users.c.username == "synthetic")
                 .values(password_hash=encoded)
             )
-        await exercise(app)
+        await exercise(app, db)
     finally:
         await db.close()
 
