@@ -1,5 +1,48 @@
 # Test — B3c review head
 
+## AD-B3C-VER-001
+
+31 December 2026 IST · Codex in local VS Code workspace, model unknown · Windows PowerShell 7.6.11, Python 3.13.17, Node 24.6.0, Docker Desktop Engine 29.10.2, Compose 5.8.1. Clean starting HEAD `7f06a1cd61ac1c35632fe742d018668b2c85175f` on feature/b3c-auth-rbac matched [draft PR 1](https://github.com/YashKumar14/api-doctor/pull/1). [Hosted B3c quality](https://github.com/YashKumar14/api-doctor/actions/runs/52964709790) succeeded at this SHA. No branch or PR changes.
+
+### Local results at this SHA
+
+Used the commands in this record's initial PowerShell sequence from constrained pip install through browser testing, plus both Compose config checks and the supplement build. Reused the existing checkout, virtual environment and frontend dependencies, skipping frontend ci. Installed quality tooling locally. Python and Node differ from hosted pins. Coverage combine read two freshly generated PostgreSQL files. Local logs and reports are ignored.
+
+| Check | Observed result |
+| --- | --- |
+| pip check, Ruff, strict mypy, offline Alembic SQL | Passed, 23 files typed |
+| pytest | 164 passed, Starlette TestClient deprecation warning, 1371/1905 statements |
+| Docker config and build, storage verifier | Passed. No Alembic drift. Fresh migration, bootstrap and restricted peer, maintenance, restart, 53 restored runs, downgrade to empty and re-upgrade, worker kill and recovery. Both database suites passed. Concurrent refresh produced 200 and 401. |
+| Combined Python | 1663/1905 statements (87.3%) in .venv/coverage.xml. Worker process uninstrumented. |
+| ESLint, TypeScript, Vitest, Vite | Passed, 14 tests. LCOV in frontend/node_modules/.coverage/lcov.info. Statements 85.23%, branches 75.10%, lines 87.45%. Nonfatal bundle warnings for dependency directives and annotations. |
+| Chrome Playwright | 1 passed. Locked before verification, worker restart, Send, saved history, Admin and Viewer restrictions, logout, empty localStorage and 375px layout. |
+
+### Supplemental local checks
+
+The uncommitted test addition in tests/storage/authentication.py ran with unchanged application code. Ruff and the full storage verifier passed again. A row lock caused a safe 503 on reset without invalidating the member session. After release the retry succeeded, its request ID matched the newest audit event, offset 1 shifted the page and offset 100001 returned 422. The combined XML above predates this addition.
+
+Temporary Playwright instrumentation used `npm.cmd --prefix frontend run browser -- --config verification-config.mjs` on disposable projects. With DOCTOR_ACCESS_SECONDS=120, DOCTOR_SESSION_SECONDS=3600, DOCTOR_DB_POOL_SIZE=2, DOCTOR_AUTH_PER_ACCOUNT=5, DOCTOR_RUNS_PER_MINUTE=10 and DOCTOR_EXECUTION_SECONDS=3, the workflow passed. Refresh returned 200 after 95.891 seconds. Tab moved focus. The synthetic password was absent from sampled logs and neither worker exposed JWT or KEY_FILE variable names. GET health accepted a different Origin as designed for reads and rejected a different Host with 403. This did not measure a full hour or exhaust each rate limit. `docker @stack run --rm --no-deps -T -e DOCTOR_ACCESS_SECONDS=9999 api` exited 1 during settings validation.
+
+A second temporary browser run mounted a test-only worker copy with a 3-second delay before fixture execution. After the dispatch marker, Docker sent SIGTERM to that disposable API. One POST returned 201, API exit 0, one saved run after restart, no replay and Send locked. This was a single in-flight request. The temporary harness was removed from the frontend.
+
+### Acceptance and remaining gates
+
+Started Docker Desktop, used README private key creation and fresh PostgreSQL migration, then interactive bootstrap. The store refused readiness before bootstrap and passed afterward. Used README stack variables and the following commands with default settings.
+
+~~~powershell
+docker @stack run --rm store
+docker @stack up -d --build --force-recreate --no-deps first second api
+pwsh -NoProfile -File .\verify.ps1
+curl.exe -s -o NUL -w "%{http_code}" -H 'Origin: http://example.invalid' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8000/api/v1/auth/refresh
+curl.exe -s -o NUL -w "%{http_code}" -H 'Host: example.invalid' http://127.0.0.1:8000/api/v1/health
+~~~
+
+Both workers recovered with 0600 sockets and denied IP sockets. Gate verified. Only 127.0.0.1:8000 published. GET / and /api/v1/health returned 200, anonymous projects 401, both invalid header probes 403 with request IDs. No base64 or base64url signing key marker in sampled Compose logs or built assets. Tracked filename check found no .env, .secrets, key or PEM files. This is a limited check.
+
+**Release blocked.** High priority for the local operator: `curl.exe -sS http://127.0.0.1:9000/api/system/status` failed to connect, sonar-scanner missing from PATH and SONAR_TOKEN absent. This record requires a preconfigured local server. No scan, baseline, new-code metrics, issue or hotspot review. Configure privately and run the scanner command above. Manual frontend/backend acceptance remains open. Reviewer to finish the [readiness register](../docs/production-readiness.md), including contrast and keyboard review, dependency provenance and load testing. Recheck the final committed head before changing draft status.
+
+## Original verification plan
+
 Local execution of the commands below is deferred to the personal Windows laptop after 21:00 IST. The [previous Windows results](03-build.md#b3c-verification) predate the review changes. See [hosted CI results](08-automate.md) for the separate Linux unit runs. Use a fresh checkout of the pushed head with a new virtual environment to avoid combining stale coverage, PowerShell 7 and README prerequisites. Stop on each error. Keep local signing keys and database volumes out of Git.
 
 ~~~powershell
