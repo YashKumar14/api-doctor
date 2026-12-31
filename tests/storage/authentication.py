@@ -161,6 +161,8 @@ async def exercise(app):
             continue
         await denied(member, 403, key)
         await member.call("GET", f"/projects/{local}/seed", 404)
+        await member.call("GET", f"/projects/{local}/runs?caseId={seed['caseId']}", 404)
+        await member.call("GET", f"/projects/{local}/revisions/{seed['revisionId']}", 404)
         await member.call("POST", f"/projects/{local}/runs", 404, job)
         expected = 404 if "run.execute" in (role.get("permissions") or []) else 403
         await member.call("POST", f"/projects/{project}/runs", expected, job)
@@ -176,10 +178,17 @@ async def exercise(app):
     await admin.call("GET", f"/projects/{local}/specs/{spec['specId']}", 404)
     await admin.call("PATCH", f"/admin/projects/{project}", 204, {"archived": True})
     await admin.call("POST", f"/projects/{project}/specs", 403, raw)
+    await admin.call("POST", f"/projects/{project}/runs", 403, job)
+    await member.call("GET", f"/projects/{project}/specs/{spec['specId']}")
     await admin.call("PATCH", f"/admin/projects/{project}", 204, {"archived": False})
     await admin.call("DELETE", assignment, 204)
     assert not await member.call("GET", "/projects")
     await admin.call("DELETE", f"/admin/roles/{custom['id']}", 204)
+    await member.call("GET", f"/projects/{project}/specs/{spec['specId']}", 404)
+    await admin.call(
+        "POST", "/auth/password", 403, {"current": "wrong", "password": PASSWORD}
+    )
+    await admin.call("GET", "/auth/me")
     await admin.call("GET", "/admin/audit")
     await member.call(
         "POST", "/auth/password", 204, {"current": PASSWORD, "password": PASSWORD + "a"}
@@ -205,6 +214,12 @@ async def exercise(app):
 
     both = await asyncio.gather(refresh(), refresh())
     assert sorted(r.status_code for r in both) == [200, 401]
+    winner = next(r for r in both if r.status_code == 200)
+    replayed = await member.client.post(
+        ROOT + "/auth/refresh", json={},
+        headers={"cookie": f"{COOKIE}={winner.cookies[COOKIE]}"},
+    )
+    assert replayed.status_code == 401
     await member.call("GET", "/auth/me", 401)
     await admin.call("PUT", f"/admin/users/{account['id']}/roles", 204, {"admin": True})
 

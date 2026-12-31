@@ -76,7 +76,7 @@ export class Failure extends Error {
       (
         {
           401: 'Sign in again or check your credentials.',
-          403: 'Access denied.',
+          403: 'Access denied. Check your permissions or current password.',
           404: 'Resource unavailable.',
           409: 'This change conflicts with existing data or would remove the last administrator.',
           422: 'Check the values and try again.',
@@ -115,7 +115,7 @@ async function request<T>(
   })
   if (current !== generation) throw new Failure(401)
   if (!response.ok) {
-    if (response.status === 401 && access && !path.startsWith('/auth/password'))
+    if (response.status === 401 && access)
       window.dispatchEvent(new Event('expired'))
     throw new Failure(response.status)
   }
@@ -133,7 +133,7 @@ export const keys = {
 export function newClient() {
   return new QueryClient({
     defaultOptions: {
-      queries: { retry: false, staleTime: 0, refetchOnWindowFocus: true },
+      queries: { gcTime: 0, retry: false, staleTime: 0, refetchOnWindowFocus: true },
       mutations: { retry: false, gcTime: 0, networkMode: 'always' },
     },
   })

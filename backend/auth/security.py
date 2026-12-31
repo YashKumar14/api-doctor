@@ -150,7 +150,9 @@ class Security:
                 or data["kind"] != "access"
             ):
                 raise invalid()
-            if not 0 < data["exp"] - data["iat"] <= 900:
+            if any(type(data[k]) is not int for k in ("iat", "exp")):
+                raise invalid()
+            if not 0 < data["exp"] - data["iat"] <= ACCESS.total_seconds():
                 raise invalid()
             return Principal(UUID(data["sub"]), UUID(data["sid"]))
         except (

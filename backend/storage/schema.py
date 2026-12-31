@@ -310,3 +310,5 @@ for table, key in (
     (tokens, "expires_at"),
 ):
     sa.Index(None, table.c[key])
+
+sa.Index("ix_audit_retention", audit.c.created_at, audit.c.id)

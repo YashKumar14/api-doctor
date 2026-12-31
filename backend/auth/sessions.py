@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from storage.database import Database
 from storage.schema import audit, sessions, tokens, users
 
-from .security import LIFETIME, Change, Login, Principal, Security, digest, invalid
+from .security import LIFETIME, Change, Fault, Login, Principal, Security, digest, invalid
 
 
 async def log(
@@ -130,7 +130,7 @@ class Accounts:
                         sessions.c.id == sid,
                         users.c.active,
                         sessions.c.revoked_at.is_(None),
-                        sessions.c.absolute_expires_at > func.now(),
+                        sessions.c.absolute_expires_at > func.clock_timestamp(),
                     )
                     .with_for_update(of=sessions)
                 )
@@ -162,7 +162,7 @@ class Accounts:
                 await db.execute(
                     update(tokens)
                     .where(tokens.c.id == token.id)
-                    .values(consumed_at=func.now())
+                    .values(consumed_at=func.clock_timestamp())
                 )
                 return await self.pair(
                     db, Principal(row.user_id, row.id), row.absolute_expires_at
@@ -186,7 +186,7 @@ class Accounts:
             encoded = await db.scalar(select(func.credential_for(name)))
         self.security.throttle(name)
         if not await self.security.matches(encoded, form.current):
-            raise invalid()
+            raise Fault(403, "incorrect_password")
         new = await self.security.hash(form.password)
         async with self.database.transaction() as db:
             await db.scalar(

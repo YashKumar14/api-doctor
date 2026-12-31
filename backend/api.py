@@ -34,8 +34,10 @@ async def boundary(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     host = request.headers.get("host")
-    if host not in ("127.0.0.1:8000", "localhost:8000"):
+    if len(request.headers.getlist("host")) != 1 or host not in ("127.0.0.1:8000", "localhost:8000"):
         return problem(403, "invalid_host")
+    if len(request.headers.getlist("authorization")) > 1:
+        return problem(401, "authentication_required")
     if request.method not in ("GET", "HEAD"):
         if request.headers.getlist("origin") != [f"http://{host}"]:
             return problem(403, "invalid_origin")

@@ -87,6 +87,7 @@ async def execute(
     async with service.database.transaction() as db:
         await live(db, p)
         await authorize(db, p, project_id, "run.execute")
+        await require(db, scope, "results.read")
     slot = pool.reserve()
     if slot is None:
         raise Fault(429, "capacity_exceeded")

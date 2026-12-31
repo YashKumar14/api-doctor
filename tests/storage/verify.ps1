@@ -33,6 +33,7 @@ Test-DatabaseValue 'SELECT count(*) FROM roles' '4'
 & docker @compose run --rm store
 if ($LASTEXITCODE -eq 0) { throw "Unbootstrapped store was ready" }
 Invoke-TestStack run --rm bootstrap python /checks/bootstrap_demo.py
+Invoke-TestStack run --rm migrate python /checks/maintenance.py
 Invoke-TestStack run --rm bootstrap python /checks/member.py
 Invoke-TestStack run --rm store
 New-Item -ItemType Directory -Force .venv/pgcov | Out-Null

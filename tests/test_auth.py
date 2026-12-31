@@ -138,3 +138,33 @@ def test_recheck_session_around_dispatch(monkeypatch, revoked_at):
     else:
         assert asyncio.run(call)["verdict"] == "error"
     assert pool.dispatch.await_count == record.await_count == int(revoked_at != 2)
+    if not revoked_at:
+        assert [call.args[2] for call in domain.require.await_args_list] == [
+            "results.read", "results.read", "run.execute"
+        ]
+
+
+@pytest.mark.parametrize("value", ["", "-1", "0", "3651", "1.5", " 30", "３０"])
+def test_invalid_retention(value):
+    from storage.maintenance import retention_days
+
+    with pytest.raises(ValueError):
+        retention_days(value)
+
+
+def test_retention_is_opt_in():
+    from storage.maintenance import retention_days
+
+    assert retention_days(None) is None
+    assert retention_days("1") == 1
+    assert retention_days("3650") == 3650
+
+
+@pytest.mark.parametrize("field", ["iat", "exp"])
+def test_access_rejects_fractional_dates(security, field):
+    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + LIFETIME)
+    claims = jwt.decode(token, security.key, algorithms=["HS256"], audience="local-api")
+    claims[field] = float(claims[field])
+    malformed = jwt.encode(claims, security.key, headers={"typ": "at+jwt"})
+    with pytest.raises(Fault):
+        security.decode("Bearer " + malformed)

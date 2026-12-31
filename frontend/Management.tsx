@@ -325,6 +325,8 @@ function Members({ actor, id }: Props & { id: string }) {
   const users = useList(actor, '/admin/users', account)
   const roles = useList(actor, '/admin/roles', role)
   const { act, save, busy, error } = useActions()
+  if (members.error || users.error || roles.error)
+    return <Alert error={members.error ?? users.error ?? roles.error} />
   return (
     <>
       <h3>Project members</h3>
@@ -385,7 +387,9 @@ function Members({ actor, id }: Props & { id: string }) {
             </Button>
           </div>
         ))}
-      {!members.data?.length && <small>No assigned members</small>}
+      {members.data?.length === 0 && !members.error && (
+        <small role="status">No assigned members</small>
+      )}
     </>
   )
 }

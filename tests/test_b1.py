@@ -162,3 +162,13 @@ def test_probe_exchange_closes_socket(monkeypatch):
         writer.wait_closed.assert_awaited_once()
 
     asyncio.run(exercise())
+
+
+def test_ambiguous_auth_headers():
+    for name, value, expected in (
+        ("host", "127.0.0.1:8000", 403),
+        ("authorization", "Bearer invalid", 401),
+        ("origin", BASE, 403),
+    ):
+        headers = [(name, value), (name, value)]
+        assert client.post(url, headers=headers, json=job).status_code == expected

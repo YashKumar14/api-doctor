@@ -131,7 +131,9 @@ function Lab({ actor, project }: { actor: string; project: Project }) {
                   <small>{r.elapsedMs.toFixed(3)} ms</small>
                 </div>
               ))}
-            {records.data?.items.length === 0 && <p>No saved runs yet.</p>}
+            {!records.error && records.data?.items.length === 0 && (
+              <p role="status">No saved runs yet.</p>
+            )}
           </section>
         )}
     </>

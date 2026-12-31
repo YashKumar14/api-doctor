@@ -99,3 +99,18 @@ test('protected navigation and logout clear data', async () => {
   expect(client.getQueryData(['identity'])).toBeUndefined()
   expect(localStorage.length).toBe(0)
 })
+
+test('expired session discards protected state without replaying Send', async () => {
+  const { client, mock } = setup(true, true)
+  const button = await screen.findByRole('button', { name: 'Send' })
+  await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
+  const original = mock.getMockImplementation()!
+  mock.mockImplementation(async (path, init) =>
+    path.endsWith('/runs') ? new Response(null, { status: 401 }) : original(path, init),
+  )
+  fireEvent.click(button)
+  await screen.findByRole('button', { name: 'Sign in' })
+  expect(client.getQueryData(['identity'])).toBeUndefined()
+  expect(screen.queryByRole('link', { name: 'Users' })).toBeNull()
+  expect(mock.mock.calls.filter(([path]) => path.endsWith('/runs'))).toHaveLength(1)
+})

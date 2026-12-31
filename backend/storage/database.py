@@ -53,7 +53,7 @@ class Database:
                 version = await session.scalar(
                     text("SELECT version_num FROM alembic_version")
                 )
-                if version != "0002":
+                if version != "0003":
                     raise StorageFailure("Unexpected migration head")
                 yield session
         except IntegrityError as exc:
