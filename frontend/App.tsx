@@ -270,10 +270,10 @@ function Workspace({ user, exit }: { user: Person; exit: () => void }) {
 }
 export default function App() {
   const client = useQueryClient()
-  const [state, setState] = useState<'checking' | 'guest' | 'active'>(
-    'checking',
-  )
-  const me = useIdentity(state === 'active')
+  const [state, setState] = useState<
+    'checking' | 'guest' | { expiresIn: number }
+  >('checking')
+  const me = useIdentity(typeof state === 'object')
   function exit() {
     clearSession()
     client.clear()
@@ -289,21 +289,33 @@ export default function App() {
     window.addEventListener('expired', expire)
     const channel = sessionChannel
     if (channel) channel.onmessage = expire
-    void signIn().then(() => setState('active'), expire)
-    const timer = setInterval(
-      () => {
-        if (client.getQueryData(['identity']))
-          void signIn().then(() => client.invalidateQueries(), expire)
-      },
-      12 * 60 * 1000,
-    )
+    void signIn().then(setState, expire)
     return () => {
       if (channel) channel.onmessage = null
       window.removeEventListener('expired', expire)
-      clearInterval(timer)
     }
   }, [client])
-  if (state === 'active' && me.data && !me.error)
+  useEffect(() => {
+    if (typeof state !== 'object') return
+    // A partial final minute belongs to the absolute session deadline.
+    const finalSeconds = state.expiresIn < 60
+    const delay = state.expiresIn * 1000 * (finalSeconds ? 1 : 0.8)
+    const timer = window.setTimeout(() => {
+      if (finalSeconds) {
+        window.dispatchEvent(new Event('expired'))
+        return
+      }
+      void signIn().then(
+        (session) => {
+          setState(session)
+          void client.invalidateQueries()
+        },
+        () => window.dispatchEvent(new Event('expired')),
+      )
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [client, state])
+  if (typeof state === 'object' && me.data && !me.error)
     return <Workspace key={me.data.id} user={me.data} exit={exit} />
   return (
     <main className="login">
@@ -316,8 +328,7 @@ export default function App() {
           <Form
             label="Sign in"
             submit={async (data) => {
-              await signIn(data)
-              setState('active')
+              setState(await signIn(data))
             }}
           >
             <label>

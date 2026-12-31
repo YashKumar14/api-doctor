@@ -1,6 +1,8 @@
 x-worker: &worker
   build: {context: ., target: worker}
   network_mode: none
+  environment:
+    DOCTOR_EXECUTION_SECONDS: "${DOCTOR_EXECUTION_SECONDS-5}"
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   read_only: true

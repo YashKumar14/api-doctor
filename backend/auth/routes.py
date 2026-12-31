@@ -11,7 +11,7 @@ from .sessions import Pair
 router = APIRouter()
 
 
-def deliver(response: Response, pair: Pair) -> dict[str, str]:
+def deliver(response: Response, pair: Pair) -> dict[str, str | int]:
     response.set_cookie(
         COOKIE,
         pair.refresh,
@@ -21,18 +21,18 @@ def deliver(response: Response, pair: Pair) -> dict[str, str]:
         path=COOKIE_PATH,
         secure=False,
     )
-    return {"accessToken": pair.access}
+    return {"accessToken": pair.access, "expiresIn": pair.access_seconds}
 
 
 @router.post("/auth/login")
-async def login(service: Service, form: Login, response: Response) -> dict[str, str]:
+async def login(service: Service, form: Login, response: Response) -> dict[str, str | int]:
     return deliver(response, await service.login(form))
 
 
 @router.post("/auth/refresh")
 async def refresh(
     service: Service, request: Request, response: Response
-) -> dict[str, str]:
+) -> dict[str, str | int]:
     pair = await service.rotate(request.cookies.get(COOKIE, ""))
     if pair is None:
         raise invalid()

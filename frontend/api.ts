@@ -147,10 +147,10 @@ export const sessionChannel =
 function notifyTabs() {
   sessionChannel?.postMessage('changed')
 }
-async function serialize(action: () => Promise<void>) {
+async function serialize<T>(action: () => Promise<T>): Promise<T> {
   if (navigator.locks)
-    await navigator.locks.request('api-doctor-session', action)
-  else await action()
+    return navigator.locks.request('api-doctor-session', action)
+  return action()
 }
 export async function signIn(form?: FormData) {
   const start = generation
@@ -158,14 +158,18 @@ export async function signIn(form?: FormData) {
     if (start !== generation) throw new Failure(401)
     const result = await request(
       form ? '/auth/login' : '/auth/refresh',
-      z.object({ accessToken: z.string() }),
+      z.object({
+        accessToken: z.string().min(1),
+        expiresIn: z.number().int().positive().max(900),
+      }),
       'POST',
       form ? Object.fromEntries(form) : {},
     )
     access = result.accessToken
     if (form) notifyTabs()
+    return { expiresIn: result.expiresIn }
   }
-  await serialize(enter)
+  return serialize(enter)
 }
 export const signOut = () =>
   serialize(async () => {

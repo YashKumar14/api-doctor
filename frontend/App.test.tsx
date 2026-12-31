@@ -18,13 +18,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
   location.hash = ''
 })
-function setup(enabled: boolean, admin = false, guest = false) {
+function setup(enabled: boolean, admin = false, guest = false, expiresIn = 900) {
   const client = newClient()
   const mock = vi.fn(async (path: string, init: RequestInit) => {
     if (path.endsWith('/refresh') && guest)
       return new Response(null, { status: 401 })
     if (path.endsWith('/refresh') || path.endsWith('/login'))
-      return Response.json({ accessToken: 'synthetic' })
+      return Response.json({ accessToken: 'synthetic', expiresIn })
     if (path.endsWith('/logout')) return new Response(null, { status: 204 })
     if (path.endsWith('/auth/me'))
       return Response.json({
@@ -113,4 +113,21 @@ test('expired session discards protected state without replaying Send', async ()
   expect(client.getQueryData(['identity'])).toBeUndefined()
   expect(screen.queryByRole('link', { name: 'Users' })).toBeNull()
   expect(mock.mock.calls.filter(([path]) => path.endsWith('/runs'))).toHaveLength(1)
+})
+
+test('short access lifetime schedules refresh before expiry', async () => {
+  const timer = vi.spyOn(window, 'setTimeout')
+  try {
+    setup(false, false, false, 120)
+    await screen.findByRole('button', { name: 'Send' })
+    expect(timer).toHaveBeenCalledWith(expect.any(Function), 96000)
+  } finally {
+    timer.mockRestore()
+  }
+})
+
+test('invalid lifetime never loads protected resources', async () => {
+  const { mock } = setup(false, false, false, 0)
+  await screen.findByRole('button', { name: 'Sign in' })
+  expect(mock.mock.calls.some(([path]) => path.endsWith('/auth/me'))).toBe(false)
 })

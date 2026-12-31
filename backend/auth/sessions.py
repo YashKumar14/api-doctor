@@ -1,6 +1,6 @@
 import secrets
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, insert, select, update
@@ -8,16 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from storage.database import Database
 from storage.schema import audit, sessions, tokens, users
 
-from .security import (
-    LIFETIME,
-    Change,
-    Fault,
-    Login,
-    Principal,
-    Security,
-    digest,
-    invalid,
-)
+from .security import Change, Fault, Login, Principal, Security, digest, invalid
 
 
 async def log(
@@ -69,6 +60,7 @@ class Pair:
     access: str
     refresh: str
     seconds: int
+    access_seconds: int
 
 
 class Accounts:
@@ -87,10 +79,12 @@ class Accounts:
                 expires_at=expires,
             )
         )
+        remaining = max(1, int((expires - now).total_seconds()))
         return Pair(
             self.security.issue(p, expires),
             raw,
-            max(1, int((expires - now).total_seconds())),
+            remaining,
+            min(remaining, self.security.config.access_seconds),
         )
 
     async def login(self, form: Login) -> Pair:
@@ -111,7 +105,9 @@ class Accounts:
                 and encoded == await db.scalar(select(func.credential_for(name)))
             ):
                 p = Principal(user, uuid4())
-                expires = datetime.now(UTC) + LIFETIME
+                expires = datetime.now(UTC) + timedelta(
+                    seconds=self.security.config.session_seconds
+                )
                 await db.execute(
                     insert(sessions).values(
                         id=p.session, user_id=user, absolute_expires_at=expires

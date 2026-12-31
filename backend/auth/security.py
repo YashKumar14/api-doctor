@@ -12,11 +12,10 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from settings import WINDOW_SECONDS, Settings, settings
 
 ISSUER = "api-doctor"
 AUDIENCE = "local-api"
-ACCESS = timedelta(minutes=15)
-LIFETIME = timedelta(days=7)
 COOKIE = "doctor_refresh"
 COOKIE_PATH = "/api/v1/auth"
 
@@ -66,7 +65,8 @@ def load_key() -> bytes:
 
 
 class Security:
-    def __init__(self, key: bytes):
+    def __init__(self, key: bytes, config: Settings = settings):
+        self.config = config
         self.key = key
         self.hasher = PasswordHasher()
         self.dummy = self.hasher.hash(secrets.token_urlsafe(32))
@@ -75,11 +75,12 @@ class Security:
 
     def throttle(self, name: str) -> None:
         now = time.monotonic()
-        while self.attempts and self.attempts[0][0] <= now - 60:
+        while self.attempts and self.attempts[0][0] <= now - WINDOW_SECONDS:
             self.attempts.popleft()
         if (
-            len(self.attempts) >= 30
-            or sum(account == name for _, account in self.attempts) >= 6
+            len(self.attempts) >= self.config.auth_per_instance
+            or sum(account == name for _, account in self.attempts)
+            >= self.config.auth_per_account
         ):
             raise Fault(429, "try_later")
         self.attempts.append((now, name))
@@ -111,7 +112,7 @@ class Security:
                 "iss": ISSUER,
                 "aud": AUDIENCE,
                 "iat": now,
-                "exp": min(now + ACCESS, expires),
+                "exp": min(now + timedelta(seconds=self.config.access_seconds), expires),
                 "jti": str(uuid4()),
                 "kind": "access",
             },
@@ -152,7 +153,7 @@ class Security:
                 raise invalid()
             if any(type(data[k]) is not int for k in ("iat", "exp")):
                 raise invalid()
-            if not 0 < data["exp"] - data["iat"] <= ACCESS.total_seconds():
+            if not 0 < data["exp"] - data["iat"] <= self.config.access_seconds:
                 raise invalid()
             return Principal(UUID(data["sub"]), UUID(data["sid"]))
         except (

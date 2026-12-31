@@ -1,11 +1,11 @@
 import asyncio
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import jwt
 import pytest
-from auth.security import ACCESS, LIFETIME, Fault, Principal, Security, load_key
+from auth.security import Fault, Principal, Security, load_key
 from pydantic import SecretStr
 
 
@@ -16,10 +16,10 @@ def security():
 
 def test_access_duration(security):
     user = Principal(uuid4(), uuid4())
-    token = security.issue(user, datetime.now(UTC) + LIFETIME)
+    token = security.issue(user, datetime.now(UTC) + timedelta(days=7))
     assert security.decode("Bearer " + token) == user
     claims = jwt.decode(token, security.key, algorithms=["HS256"], audience="local-api")
-    assert claims["exp"] - claims["iat"] == ACCESS.total_seconds() == 900
+    assert claims["exp"] - claims["iat"] == security.config.access_seconds == 900
     assert "roles" not in claims and "permissions" not in claims
 
 
@@ -37,7 +37,7 @@ def test_access_duration(security):
     ],
 )
 def test_bad_claims(security, change):
-    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + LIFETIME)
+    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + timedelta(days=7))
     claims = jwt.decode(token, security.key, algorithms=["HS256"], audience="local-api")
     invalid = jwt.encode(
         claims | change, security.key, algorithm="HS256", headers={"typ": "at+jwt"}
@@ -47,7 +47,7 @@ def test_bad_claims(security, change):
 
 
 def test_signature_algorithm_and_type(security):
-    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + LIFETIME)
+    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + timedelta(days=7))
     claims = jwt.decode(token, security.key, algorithms=["HS256"], audience="local-api")
     for other in (
         jwt.encode(claims, secrets.token_bytes(32), headers={"typ": "at+jwt"}),
@@ -146,14 +146,14 @@ def test_recheck_session_around_dispatch(monkeypatch, revoked_at):
 
 @pytest.mark.parametrize("value", ["", "-1", "0", "3651", "1.5", " 30", "３０"])
 def test_invalid_retention(value):
-    from storage.maintenance import retention_days
+    from settings import retention_days
 
     with pytest.raises(ValueError):
         retention_days(value)
 
 
 def test_retention_is_opt_in():
-    from storage.maintenance import retention_days
+    from settings import retention_days
 
     assert retention_days(None) is None
     assert retention_days("1") == 1
@@ -162,7 +162,7 @@ def test_retention_is_opt_in():
 
 @pytest.mark.parametrize("field", ["iat", "exp"])
 def test_access_rejects_fractional_dates(security, field):
-    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + LIFETIME)
+    token = security.issue(Principal(uuid4(), uuid4()), datetime.now(UTC) + timedelta(days=7))
     claims = jwt.decode(token, security.key, algorithms=["HS256"], audience="local-api")
     claims[field] = float(claims[field])
     malformed = jwt.encode(claims, security.key, headers={"typ": "at+jwt"})

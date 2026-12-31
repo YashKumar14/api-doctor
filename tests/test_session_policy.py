@@ -31,6 +31,7 @@ def accounts(db):
     db.committed = False
     database = Mock(transaction=transaction)
     security = Mock()
+    security.config.access_seconds = 900
     return Accounts(database, security)
 
 

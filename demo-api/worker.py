@@ -7,6 +7,7 @@ from fixture import execute
 from isolation import restrict
 from isolation import verify as verify_sockets
 from protocol import Job, Ready, read, write
+from settings import settings
 
 SOCKET = Path("/slot/worker.sock")
 BOOT = uuid4()
@@ -20,7 +21,7 @@ def verify():
 
 async def serve(reader, writer):
     try:
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(settings.execution_seconds):
             job = await read(reader, Job)
             verify()
             if job.action == "probe":

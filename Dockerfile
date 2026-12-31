@@ -10,7 +10,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && mkdir /slot /a /b && chown 10001:10001 /slot /a /b
-COPY backend/protocol.py backend/isolation.py .
+COPY backend/protocol.py backend/isolation.py backend/settings.py .
 RUN apt-get update && apt-get install -y --no-install-recommends libseccomp2 && pip install pyseccomp==0.1.2
 
 FROM base AS worker

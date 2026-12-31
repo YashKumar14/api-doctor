@@ -12,6 +12,7 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from settings import WINDOW_SECONDS
 from storage.access import Conflict, Denied, Missing
 from storage.database import Database, StorageFailure
 from storage.services import HistoryUnconfirmed
@@ -20,7 +21,7 @@ from storage.services import HistoryUnconfirmed
 def problem(status: int, code: str) -> JSONResponse:
     headers = {"Cache-Control": "no-store"}
     if status == 429:
-        headers["Retry-After"] = "60"
+        headers["Retry-After"] = str(WINDOW_SECONDS)
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"
     return JSONResponse(

@@ -34,12 +34,12 @@ async def browser():
 
 
 def pair():
-    return Pair(secrets.token_urlsafe(32), secrets.token_urlsafe(32), 300)
+    return Pair(secrets.token_urlsafe(32), secrets.token_urlsafe(32), 300, 120)
 
 
 def check_delivery(response, issued):
     assert response.status_code == 200
-    assert response.json() == {"accessToken": issued.access}
+    assert response.json() == {"accessToken": issued.access, "expiresIn": 120}
     assert response.headers["cache-control"] == "no-store"
     cookie = SimpleCookie(response.headers["set-cookie"])[COOKIE]
     assert cookie.value == issued.refresh

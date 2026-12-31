@@ -4,6 +4,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from settings import Settings, settings
 from sqlalchemy import URL, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -32,16 +33,19 @@ class StorageFailure(Exception):
 
 
 class Database:
-    def __init__(self) -> None:
+    def __init__(self, config: Settings = settings) -> None:
         self.engine = create_async_engine(
             url(),
             hide_parameters=True,
-            pool_size=4,
+            pool_size=config.db_pool_size,
             max_overflow=0,
-            pool_timeout=5,
+            pool_timeout=config.db_pool_wait_seconds,
             connect_args={
-                "connect_timeout": 5,
-                "options": "-c timezone=UTC -c statement_timeout=5000 -c lock_timeout=3000",
+                "connect_timeout": config.db_connect_seconds,
+                "options": (
+                    f"-c timezone=UTC -c statement_timeout={config.db_statement_ms} "
+                    f"-c lock_timeout={config.db_lock_ms}"
+                ),
             },
         )
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)

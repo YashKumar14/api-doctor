@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from protocol import exchange
+from settings import WINDOW_SECONDS, Settings, settings
 
 SLOTS = (Path("/a/worker.sock"), Path("/b/worker.sock"))
 GATE = Path("/tmp/verified-boots")
@@ -32,22 +33,23 @@ async def probe():
 
 async def ready() -> bool:
     try:
-        async with asyncio.timeout(1):
+        async with asyncio.timeout(settings.probe_ms / 1000):
             return GATE.read_text() == await probe()
     except (OSError, ValueError, EOFError, AttributeError):
         return False
 
 
 class Pool:
-    def __init__(self) -> None:
+    def __init__(self, config: Settings = settings) -> None:
+        self.config = config
         self.free = set(SLOTS)
         self.starts: deque[float] = deque()
 
     def reserve(self) -> Path | None:
         now = time.monotonic()
-        while self.starts and self.starts[0] <= now - 60:
+        while self.starts and self.starts[0] <= now - WINDOW_SECONDS:
             self.starts.popleft()
-        if not self.free or len(self.starts) >= 30:
+        if not self.free or len(self.starts) >= self.config.runs_per_minute:
             return None
         self.starts.append(now)
         return self.free.pop()
@@ -55,7 +57,7 @@ class Pool:
     async def dispatch(self, slot: Path) -> dict[str, Any]:
         start = time.monotonic_ns()
         try:
-            async with asyncio.timeout(5):
+            async with asyncio.timeout(self.config.execution_seconds):
                 boot = UUID(GATE.read_text().split(",")[SLOTS.index(slot)])
                 reply = await exchange(slot, "item1", boot)
             result = {

@@ -3,21 +3,11 @@
 import asyncio
 import os
 
+from settings import retention_days
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .database import Database
-
-
-def retention_days(value: str | None) -> int | None:
-    if value is None:
-        return None
-    if not (value.isascii() and value.isdecimal() and len(value) <= 4):
-        raise ValueError("Invalid audit retention")
-    days = int(value)
-    if not 1 <= days <= 3650:
-        raise ValueError("Audit retention must be 1 to 3650 days")
-    return days
 
 
 async def cleanup(db: AsyncSession, days: int | None) -> tuple[int, int, int]:
