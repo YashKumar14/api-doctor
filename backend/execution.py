@@ -4,6 +4,7 @@ import stat
 import time
 from collections import deque
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from protocol import exchange
@@ -29,7 +30,7 @@ async def probe():
     return ",".join(boots)
 
 
-async def ready():
+async def ready() -> bool:
     try:
         async with asyncio.timeout(1):
             return GATE.read_text() == await probe()
@@ -38,11 +39,11 @@ async def ready():
 
 
 class Pool:
-    def __init__(self):
+    def __init__(self) -> None:
         self.free = set(SLOTS)
-        self.starts = deque()
+        self.starts: deque[float] = deque()
 
-    def reserve(self):
+    def reserve(self) -> Path | None:
         now = time.monotonic()
         while self.starts and self.starts[0] <= now - 60:
             self.starts.popleft()
@@ -51,7 +52,7 @@ class Pool:
         self.starts.append(now)
         return self.free.pop()
 
-    async def dispatch(self, slot):
+    async def dispatch(self, slot: Path) -> dict[str, Any]:
         start = time.monotonic_ns()
         try:
             async with asyncio.timeout(5):

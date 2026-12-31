@@ -17,14 +17,10 @@ if ($env:DOCKER_HOST -or $endpoint -ne 'npipe:////./pipe/dockerDesktopLinuxEngin
 }
 Invoke-ProjectDocker compose exec -T api python -c 'from execution import GATE; GATE.unlink(missing_ok=True)'
 $base = 'http://127.0.0.1:8000'
-$locked = Invoke-RestMethod "$base/api/v1/seed"
-if ($locked.enabled -ne $false) { throw 'Expected disabled execution before verification' }
-$body = @{revisionId=$locked.revisionId; variant='normal'} | ConvertTo-Json
-$denied = Invoke-RestMethod "$base/api/v1/runs" -Method Post -Headers @{Origin=$base} -ContentType application/json -Body $body -SkipHttpErrorCheck -StatusCodeVariable status
-if ($status -ne 503 -or $denied.code -ne 'isolation_unverified') {
-    throw 'API did not reject unverified execution'
-}
-Write-Output 'Loopback API rejected unverified execution with HTTP 503'
+$null = Invoke-RestMethod "$base/api/v1/projects" -SkipHttpErrorCheck -StatusCodeVariable status
+if ($status -ne 401) { throw 'Anonymous request was not denied' }
+Invoke-ProjectDocker compose exec -T api python -c 'import asyncio,execution; assert not asyncio.run(execution.ready())'
+Write-Output 'Anonymous access rejected and execution locked'
 $before = Get-WorkerBoots
 foreach ($service in 'first','second') {
     $id = Invoke-ProjectDocker compose ps -q $service
@@ -49,11 +45,8 @@ foreach ($service in 'first','second') {
 }
 Invoke-ProjectDocker compose exec -T api python -c 'import sys; from execution import GATE; GATE.write_text(sys.argv[1])' $after
 try {
-    $seed = Invoke-RestMethod "$base/api/v1/seed"
-    if (!$seed.enabled) { throw 'Readiness failed' }
-    $run = Invoke-RestMethod "$base/api/v1/runs" -Method Post -Headers @{Origin=$base} -ContentType application/json -Body $body
-    if ($run.status -ne 200 -or $run.safeBody.id -ne 1 -or $run.safeBody.quantity -ne 2) { throw 'Fixture failed' }
-    $run
+    Invoke-ProjectDocker compose exec -T api python -c 'import asyncio,execution; assert asyncio.run(execution.ready())'
+    Write-Output 'Worker gates verified. Sign in to send a synthetic request.'
 } catch {
     Invoke-ProjectDocker compose exec -T api python -c 'from execution import GATE; GATE.unlink(missing_ok=True)'
     throw

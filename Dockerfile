@@ -18,13 +18,6 @@ COPY demo-api/ .
 USER 10001:10001
 CMD ["python","worker.py"]
 
-FROM base AS api
-COPY backend/*.py .
-COPY backend/contracts contracts/
-COPY --from=ui /ui/dist dist
-USER 10001:10001
-CMD ["python","serve.py"]
-
 FROM base AS storage
 COPY backend/storage-requirements.txt .
 RUN pip install --no-cache-dir -r storage-requirements.txt

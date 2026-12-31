@@ -5,8 +5,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import URL, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from .access import Conflict
 
 IDENTITIES = {10001: "doctor_app", 10002: "doctor_owner", 10003: "doctor_boot"}
 
@@ -51,9 +53,13 @@ class Database:
                 version = await session.scalar(
                     text("SELECT version_num FROM alembic_version")
                 )
-                if version != "0001":
+                if version != "0002":
                     raise StorageFailure("Unexpected migration head")
                 yield session
+        except IntegrityError as exc:
+            if getattr(exc.orig, "sqlstate", None) == "23505":
+                raise Conflict from None
+            raise StorageFailure("Storage constraint rejected") from None
         except SQLAlchemyError:
             raise StorageFailure("Storage unavailable or write rejected") from None
 

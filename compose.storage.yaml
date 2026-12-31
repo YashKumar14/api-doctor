@@ -38,6 +38,14 @@ services:
   api:
     build: {target: persistent}
     volumes: ["pgsocket:/var/run/postgresql:ro"]
+    secrets: [jwt]
+    depends_on:
+      postgres: {condition: service_healthy}
+      first: {condition: service_started}
+      second: {condition: service_started}
+secrets:
+  jwt:
+    file: ${DOCTOR_KEY_FILE:-./.secrets/jwt}
 volumes:
   pgdata:
   pgsocket:
