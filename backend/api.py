@@ -13,7 +13,7 @@ from auth.security import Fault, Security, load_key
 from auth.sessions import Accounts
 from correlation import current_id, request_id
 from fastapi import APIRouter, FastAPI, Request, Response
-from fastapi.exceptions import RequestValidationError
+from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from settings import WINDOW_SECONDS
@@ -45,7 +45,7 @@ async def boundary(
     try:
         try:
             response = await dispatch(request, call_next)
-        except Exception:
+        except (RuntimeError, OSError, ResponseValidationError):
             # Exception text and tracebacks may contain credentials or SQL parameters.
             response = problem(500, "internal_error")
         response.headers["X-Request-ID"] = str(identifier)
