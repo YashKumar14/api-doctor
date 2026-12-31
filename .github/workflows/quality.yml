@@ -1,5 +1,7 @@
-name: B3c quality
+name: API Doctor quality
 on:
+  push:
+    branches: [feature/b4-diagnosis]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -28,7 +30,7 @@ jobs:
           python -m pip install -c quality/python-constraints.txt -r requirements-dev.txt
           python -m pip check
           ruff check backend demo-api tests
-          python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py
+          python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/analysis backend/api.py
           alembic -c backend/alembic.ini upgrade head --sql > /dev/null
           python -m pytest -q --cov=backend --cov=demo-api --cov-report=xml:coverage.xml --cov-report=term-missing
       - name: Frontend checks
