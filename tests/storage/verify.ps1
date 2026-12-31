@@ -16,6 +16,10 @@ function Test-DatabaseValue([string]$Sql,[string]$Expected) {
 function Test-EmptySchema {
     Test-DatabaseValue "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'alembic_version'" '0'
 }
+$previousKey = $env:DOCTOR_KEY_FILE
+try {
+$env:DOCTOR_KEY_FILE = ".venv/$project.key"
+[IO.File]::WriteAllBytes((Join-Path $PWD $env:DOCTOR_KEY_FILE),[Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 Write-Output "Disposable project $project"
 Invoke-TestStack build postgres migrate bootstrap store api
 Invoke-TestStack up -d --wait postgres
@@ -32,7 +36,8 @@ Invoke-TestStack run --rm bootstrap python /checks/bootstrap_demo.py
 Invoke-TestStack run --rm bootstrap python /checks/member.py
 Invoke-TestStack run --rm store
 New-Item -ItemType Directory -Force .venv/pgcov | Out-Null
-Invoke-TestStack run --rm -v "${PWD}/.venv/pgcov:/coverage" -e COVERAGE_FILE=/coverage/.coverage.postgres store python -m pytest -p no:cacheprovider -q --cov=storage --cov-report=term /checks/integration.py
+Invoke-TestStack run --rm -v "${PWD}/.venv/pgcov:/coverage" -e COVERAGE_CORE=ctrace -e COVERAGE_FILE=/coverage/.coverage.postgres store python -m pytest -p no:cacheprovider -q --cov=storage --cov-config=/checks/coverage.ini --cov-report=term /checks/integration.py
+Invoke-TestStack run --rm -v "${PWD}/.venv/pgcov:/coverage" -e COVERAGE_CORE=ctrace -e COVERAGE_FILE=/coverage/.coverage.auth store python -m pytest -p no:cacheprovider -q --cov=auth --cov=api --cov-config=/checks/coverage.ini --cov-report=term /checks/authentication.py
 Invoke-TestStack restart postgres
 Invoke-TestStack up -d --wait postgres
 Invoke-TestStack run --rm store
@@ -50,7 +55,7 @@ Invoke-TestStack run --rm bootstrap python /checks/bootstrap_demo.py
 Invoke-TestStack run --rm store
 Test-DatabaseValue 'SELECT count(*) FROM runs' '0'
 Invoke-TestStack up -d --wait api
-Invoke-TestStack exec -T api python -c 'import urllib.request; r=urllib.request.urlopen("http://127.0.0.1:8000/api/v1/seed", timeout=3); assert not __import__("json").load(r)["enabled"]'
+Invoke-TestStack exec -T api python -c 'import httpx; assert httpx.get("http://127.0.0.1:8000/api/v1/projects").status_code==401'
 $initial = Invoke-TestStack exec -T api python execution.py
 foreach ($slot in 'first','second') {
     Invoke-TestStack exec -T $slot python -c 'from pathlib import Path; assert not Path("/var/run/postgresql/.s.PGSQL.5432").exists()'
@@ -70,4 +75,8 @@ foreach ($slot in 'first','second') {
     $initial = $current
 }
 Invoke-TestStack down -v
-Write-Output 'B3b lifecycle checks passed'
+Write-Output 'Storage and authentication lifecycle checks passed'
+} finally {
+    Remove-Item -LiteralPath (Join-Path $PWD ".venv/$project.key") -ErrorAction SilentlyContinue
+    $env:DOCTOR_KEY_FILE = $previousKey
+}

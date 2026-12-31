@@ -1,4 +1,5 @@
 import asyncio
+import secrets
 import stat
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
@@ -10,19 +11,24 @@ import fixture
 import protocol
 import pytest
 import yaml
+from auth.security import Security
+from auth.sessions import Accounts
 from fastapi.testclient import TestClient
 from protocol import LIMIT, Job, Ready, read
+from storage.bootstrap import LOCAL, REVISION
 
 BASE = "http://127.0.0.1:8000"
 client = TestClient(api.app, base_url=BASE, headers={"origin": BASE})
-url = "/api/v1/runs"
-job = {"revisionId": str(api.SEED), "variant": "normal"}
+api.app.state.accounts = Accounts(Mock(), Security(secrets.token_bytes(32)))
+url = f"/api/v1/projects/{LOCAL}/runs"
+job = {"revisionId": str(REVISION), "variant": "normal"}
 
 
 def test_locked(monkeypatch, tmp_path):
     monkeypatch.setattr(execution, "GATE", tmp_path / "absent")
-    assert not client.get("/api/v1/seed").json()["enabled"]
-    assert client.post(url, json=job).status_code == 503
+    assert not asyncio.run(execution.ready())
+    assert client.get(f"/api/v1/projects/{LOCAL}/seed").status_code == 401
+    assert client.post(url, json=job).status_code == 401
 
 
 def test_boundaries():
@@ -36,7 +42,7 @@ def test_boundaries():
         client.post(url, json=job, headers={"host": "other.invalid"}).status_code == 403
     )
     response = client.post(url, json={**job, "url": "sensitive-marker"})
-    assert response.status_code == 422 and "sensitive-marker" not in response.text
+    assert response.status_code == 401 and "sensitive-marker" not in response.text
     assert (
         client.post(
             url, content=b"x" * 65537, headers={"content-type": "application/json"}
@@ -46,29 +52,25 @@ def test_boundaries():
 
 
 @pytest.mark.parametrize("failure", [False, True])
-def test_api_to_fixture(monkeypatch, tmp_path, failure):
-    async def approved():
-        return True
-
+def test_fixture_dispatch(monkeypatch, tmp_path, failure):
     async def substitute(slot, action, boot):
         assert action == "item1"
         if failure:
             raise ConnectionError
         return await fixture.execute()
 
-    monkeypatch.setattr(api, "ready", approved)
     monkeypatch.setattr(execution, "exchange", substitute)
     monkeypatch.setattr(execution, "GATE", tmp_path / "gate")
-    execution.GATE.write_text(f"{api.SEED},{api.SEED}")
-    response = client.post(url, json=job)
-    assert response.status_code == 201
-    run = response.json()
-    assert client.get(url + "/" + run["id"]).json() == run
-    assert run["elapsedMs"] >= 0
+    execution.GATE.write_text(f"{REVISION},{REVISION}")
+    run = asyncio.run(execution.Pool().dispatch(execution.SLOTS[0]))
+    assert run["elapsed_us"] >= 0
     if failure:
         assert run["status"] is None and run["error"] == "transport"
     else:
-        assert run["status"] == 200 and run["safeBody"] == {"id": 1, "quantity": 2}
+        assert run["status"] == 200 and run["safeBody"].model_dump() == {
+            "id": 1,
+            "quantity": 2,
+        }
         assert run["verdict"] == "unchecked"
 
 
@@ -114,7 +116,7 @@ def test_restarted_worker_locks_send(monkeypatch, tmp_path):
     monkeypatch.setattr(execution, "GATE", tmp_path / "gate")
     execution.GATE.write_text("first,old")
     assert not asyncio.run(execution.ready())
-    assert client.post(url, json=job).status_code == 503
+    assert client.post(url, json=job).status_code == 401
 
 
 @pytest.mark.parametrize(

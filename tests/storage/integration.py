@@ -65,7 +65,7 @@ async def integrity(database):
         "INSERT INTO project_members SELECT p.id,u.id,r.id,'project' FROM projects p,users u,roles r WHERE r.code='admin'",
         "UPDATE projects SET slug='changed'",
     ):
-        with rejects(StorageFailure):
+        with rejects((StorageFailure,Conflict)):
             async with database.transaction() as db:
                 await db.execute(text(sql))
 
@@ -159,7 +159,7 @@ async def exercise(database, scope, other):
     spec = await storage.import_spec(raw, "application/json")
     async with database.transaction() as db:
         snapshots = await Specifications(db, scope).load(spec)
-    with rejects(StorageFailure):
+    with rejects((StorageFailure,Conflict)):
         async with database.transaction() as db:
             await Specifications(db, scope).save(list(snapshots.values()) * 2)
     async with database.transaction() as db:
