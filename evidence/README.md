@@ -6,7 +6,7 @@ This directory tracks genuine Build with Codex lifecycle evidence. The setup doc
 |---|---|---|
 | Understand | [01-understand.md](01-understand.md) | U1 recorded, U2 approved |
 | Plan | [02-plan.md](02-plan.md) | P1 recorded and participant approved |
-| Build | [03-build.md](03-build.md) | B1/B2 verified. [B3b storage verified](03-build.md#b3b-storage-verification), approved. [B3c verification](03-build.md#b3c-verification) ready for review. |
+| Build | [03-build.md](03-build.md) | B1/B2 verified. [B3b storage verified](03-build.md#b3b-storage-verification), approved. [B3c verification](03-build.md#b3c-verification) ready for review. [Independent U1.5 diagnosis](03-build.md#independent-u15-diagnosis) in progress. |
 | Test | [04-test.md](04-test.md) | Review head pending |
 | Review | [05-review.md](05-review.md) | Static findings recorded |
 | Document | [06-document.md](06-document.md) | B3c notes updated |

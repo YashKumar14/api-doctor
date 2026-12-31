@@ -173,3 +173,11 @@ Local HTTP only. Protect the signing file and backups. Session throttling is per
 ## B3c review follow-up — 2026-12-31 IST
 
 Codex used GitHub source access, terminal editing, static parsing and remote feature commits. See [findings](05-review.md), [deferred tests](04-test.md) and [automation](08-automate.md). The earlier personal-laptop test and coverage figures apply only to the earlier source. This head requires fresh verification before merge.
+
+## Independent U1.5 diagnosis
+
+2026-12-31 IST. Codex IDE conversation with Bash and GitHub connector, exact displayed model unknown. Participant requested independent diagnosis development on feature/b4-diagnosis without changing B3c or main. The tracker did not name B4. U1.5 and the January 9–15 roadmap supplied the functional scope.
+
+The configured checkout was absent. Compared available source files with the remote tree using git hash-object, copied project source to a separate temporary directory and created the new branch at remote B3c head 3484235e08b9d1728538186aa9d5f9c4677ece27. The original snapshot and unpublished laptop edits were left alone. Reviewed the existing POST route, fallback repository, pinned revisions, storage projections and permission rules.
+
+Added the independent backend/analysis package, focused tests and a branch-specific hosted push trigger. No new dependency, alternate authorization path, live AI, database writes, service startup or deployment. See [architecture](../docs/architecture.md#independent-u15-failure-diagnosis) for the data boundary and integration dependencies and [test evidence](04-test.md#independent-u15-diagnosis) for verification.

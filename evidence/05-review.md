@@ -26,3 +26,7 @@ Codex read draft PR 1 and compared the available temporary source snapshot with 
 The existing HTTP guards protected management calls. Added explicit reserved permission checks before service-level operations and target lookups as defense in depth. The database already prohibited deleting default roles, but the UI offered deletion and unused default roles could surface a generic storage failure. Expose builtIn from the backend, hide the action and return 409 for protected project roles. Preserve project permission editing. Added tests for denied service entry, reserved grants, last-Admin protection, account revocation, concurrent credential changes and the role UI. Database behavior still requires the disposable suite.
 
 No office dependency installation, Docker, SonarQube, service startup or system changes. Local review used Python AST parsing, node --check and changed-file whitespace inspection. Hosted CI runs independently.
+
+## Independent U1.5 diagnosis
+
+Reviewed the existing scoped fallback and stored assertion types. Kept authorization, verdicts and raw fixture data outside the provider interface. The service allows only bounded references to failed checks, preserves typed differences and suppresses withheld evidence. Added a mixed-failure regression to check distinct guidance selection, the three-action cap, complete observations and unchanged run data. Static review and hosted unit coverage cannot verify future DB authorization, HTML rendering or behavior of a live provider. Those integrations are outside this independent branch.

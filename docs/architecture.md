@@ -148,3 +148,25 @@ During frontend integration after B1/B2 verification, migrate initial fetch/useE
 The authenticated persistence path supersedes the anonymous scaffold. The browser uses a single TanStack Query client, identity and actor/path keys, mutation invalidation and zero inactive query retention. Session events clear the client. Polling can lag authorization changes. The server checks live identity and current database grants independently. Execution rechecks results.read and run.execute after the worker probe. The PostgreSQL connection is released before IPC. Worker socket ownership, boot verification, fixture identity and global limits remain mandatory.
 
 Maintenance runs separately as the migration owner. The API never receives purge privileges. See [storage operations](storage.md#b3c-maintenance) and [security review](../evidence/05-review.md).
+
+## Independent U1.5 failure diagnosis
+
+The tracker had no named B4 milestone at 3484235. Frontend integration was the next listed item after B3c. The January 9–15 plan includes diagnosis. The participant selected this independent slice on feature/b4-diagnosis while B3c runtime verification is pending. It does not replace the other roadmap work.
+
+### Boundaries
+
+- The existing scoped POST diagnosis handler calls Analyses.diagnose. That repository checks permissions and a failed verdict, inserts one fallback per run with conflict handling, audits access and returns an analysisId. Its API and schema are unchanged here.
+- The independent async function `analysis.diagnose(run, revision, provider=None)` accepts detached, authorized Run and Revision objects only. It reuses the current Result, Strict, check types and validated OpenAPI snapshot. There is no database, worker, network, configuration or model call in the default path. The existing Python backend and storage requirements are sufficient.
+- Matching revision IDs, a failed verdict and one correctly indexed result per check are prerequisites. Pass, unchecked and transport-error runs are ineligible. A 404 that satisfied the assertion is never diagnosed as a failed status check. The deterministic assertion layer owns verdicts.
+- The response uses runId, source, observations, contractExcerpt, hypotheses and nextSteps. Each failed observation preserves its zero-based check index and typed expected/actual values, plus kind, optional approved pointer and issue. Missing differs from observed JSON null. Withheld results omit both values by returning null and retaining the reason. Only the actual status, HTTP family, documented flag, response type and approved required names enter the contract excerpt.
+- Status guidance distinguishes redirects, common 4xx scenarios and server failures. Schema guidance distinguishes invalid JSON, undocumented statuses, missing schema and recorded violations. A failed missing-field assertion identifies a required property only when the selected response schema requires it. Do not infer a missing field from an omitted or redacted body. This explains recorded failures without building another parser or validator.
+
+### Provider and disclosure contract
+
+The provider ranks a tuple of at most 128 check indices and closed issue codes. No user or run IDs, request metadata, authorization data, body, values, raw paths, imported text or secrets cross that boundary. The deterministic mock selects the first failure of up to three distinct kinds of issue in check order. Its output is JSON such as `{"indices":[2,0]}`. Only unique integer references to failed checks are accepted. The server supplies the corresponding tentative explanations and actions from a fixed catalogue. Providers cannot supply prose, change a verdict or request tool execution.
+
+Limit the ranking operation to one second and the returned bytes to 512. An adapter must bound reads before buffering, cooperate with cancellation and translate expected operational failures into ProviderUnavailable. Timeout, unavailable service or invalid selection preserves all observations and provides fallback advice for the first failure. Only mock selection and fallback are supported. No live provider, credential or model spending is authorized.
+
+### Deferred integration
+
+After B3c passes, load the run and its pinned revision under the same authorized project with a live session, project.read, results.read and diagnosis.create. Reject archived writes. Reuse saved analyses, release the transaction before ranking, then recheck access before storing or disclosing results. Retain the existing unique run constraint, concurrent winner selection and audit. Decide how older fallback rows and analysisId callers transition to the structured response before changing the route. The current Send path runs a seeded revision with zero checks. A real failed run requires the deterministic checked execution path. End-to-end evidence, RBAC races, storage and UI wiring are pending.

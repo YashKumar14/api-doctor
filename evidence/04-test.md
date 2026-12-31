@@ -59,3 +59,19 @@ Invoke-TestStack run --rm migrate
 The migrate service defaults to alembic upgrade head. The script supplies the bootstrap fixtures, PostgreSQL coverage volumes and full test invocations. Playwright calls verify.ps1 on its own disposable browser stack. Confirm locked Send before verification, worker restart and IP denial, then authenticated execution and persisted history. Do not reuse an existing database for either test.
 
 CI pins Python 3.13.18 and Node 24.24.0 to the successful Linux run. Record Windows versions and any platform-only packages. Check GitHub Actions for the exact PR head and compare both coverage report paths against sonar-project.properties. Use a private SONAR_TOKEN and a preconfigured local server on port 9000 only. Verify the new-code baseline, hotspot dispositions and metrics in the server UI. Never commit scanner credentials.
+
+## Independent U1.5 diagnosis
+
+Local checks on the office device were static only. Python ast.parse accepted the four new analysis files and tests/test_diagnosis.py. The original B3c personal verification checklist above still applies to its own branch. On a personal laptop with the existing development environment, select feature/b4-diagnosis and run the following from the repository root.
+
+~~~powershell
+git diff --check origin/feature/b3c-auth-rbac...HEAD
+.venv\Scripts\ruff check backend/analysis tests/test_diagnosis.py
+.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/analysis backend/api.py
+.venv\Scripts\python -m pytest -q tests/test_diagnosis.py --cov=backend/analysis --cov-report=term-missing
+.venv\Scripts\python -m pytest -q
+~~~
+
+The unit tests use synthetic snapshots and mock providers. No database, worker or external account is required for them. An authenticated failed-run workflow, cross-project denial, replay of stored analyses, concurrency and the UI remain deferred integration checks. SonarQube new-code coverage, duplication and hotspot review are pending.
+
+[Hosted run 52943460465](https://github.com/YashKumar14/api-doctor/actions/runs/52943460465) on 63c9769 passed Ruff, strict mypy (25 files), offline SQL generation, 170 pytest tests with one warning, ESLint, TypeScript, 10 Vitest tests and the production build. The 37 diagnosis cases covered all 112 analysis statements. Overall Python statement coverage was 72%. This was before adding the mixed-failure regression. Statement coverage alone does not establish the SonarQube gate.

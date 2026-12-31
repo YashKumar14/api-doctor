@@ -175,3 +175,36 @@ def test_ineligible_or_misaligned_runs_never_call_provider(case):
     with pytest.raises(ValueError):
         asyncio.run(diagnose(run, revision, provider))
     provider.rank.assert_not_awaited()
+
+
+def test_guidance_is_bounded_but_every_failed_check_remains_visible():
+    run, revision = failure(
+        Status(kind="status", equals=201), expected=201, actual=200
+    )
+    extra = [
+        (Status(kind="status", equals=204), 204, 200, "mismatch"),
+        (FieldCheck(kind="field", pointer="/quantity", equals=1), 1, None, "missing"),
+        (SchemaCheck(kind="schema"), True, False, "mismatch"),
+        (Latency(kind="latency", maxMs=1), 1, 3, "mismatch"),
+    ]
+    for index, (check, expected, actual, reason) in enumerate(extra, 1):
+        revision.draft.checks.append(check)
+        run.results.append(
+            Result(
+                index=index,
+                passed=False,
+                expected=expected,
+                actual=actual,
+                reason=reason,
+            )
+        )
+    before = run.model_dump_json()
+    result = asyncio.run(diagnose(run, revision))
+    assert [fact.index for fact in result.observations] == list(range(5))
+    assert len(result.hypotheses) == len(result.nextSteps) == 3
+    for index, hypothesis, action in zip(
+        (0, 2, 3), result.hypotheses, result.nextSteps, strict=True
+    ):
+        assert hypothesis.startswith(f"Check {index}:")
+        assert action.startswith(f"Check {index}:")
+    assert run.model_dump_json() == before
