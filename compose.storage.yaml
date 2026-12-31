@@ -47,6 +47,12 @@ services:
     build: {target: persistent}
     volumes: ["pgsocket:/var/run/postgresql:ro"]
     secrets: [jwt]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client, sys; c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=2); c.request('GET', '/api/v1/health'); sys.exit(c.getresponse().status != 200)"]
+      interval: 15s
+      timeout: 4s
+      start_period: 5s
+      retries: 3
     environment:
       <<: *db-settings
       DOCTOR_ACCESS_SECONDS: "${DOCTOR_ACCESS_SECONDS-900}"

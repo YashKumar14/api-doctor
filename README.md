@@ -106,3 +106,7 @@ Review the [permission matrix](docs/auth-design.md#roles-and-permission-model--r
 This build supports one local API process on a trusted loopback host. By default, login and own-password verification share six attempts per account and 30 total per rolling minute, with two concurrent hash operations per process. The separate execution pool admits 30 starts per minute and two concurrent jobs. Neither counter survives restart or coordinates replicas. Refresh and management calls have no equivalent distributed abuse protection. Do not scale out without shared admission, rate limits, trusted proxy rules and a reviewed worker allocation design.
 
 The HTTP cookie exception is local only. Cookies are not port-isolated. Do not run this application alongside untrusted services sharing the hostname. A future deployment requires HTTPS throughout the browser session, Secure on refresh cookie creation and clearing, HttpOnly, SameSite Strict, host-only scope, exact HTTPS Origin and Host validation, protected key storage and an independent deployment review. A TLS proxy alone does not change these application settings. No public deployment is configured.
+
+### B3c release review
+
+See the [production audit](docs/production-readiness.md) and [verification commands](evidence/04-test.md). The API image and workers use the shared Linux Python constraints. The storage Compose overlay probes HTTP liveness on loopback. A healthy API does not authorize execution or replace worker verification. Keep this installation local and single-instance.

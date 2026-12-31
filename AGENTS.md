@@ -64,3 +64,15 @@ Aim for production-quality, maintainable engineering within the scoped local MVP
 
 ## Definition of done
 Acceptance criteria and engineering quality standards met, relevant tests pass (or blockers explicitly reported), SonarQube quality gate verified when configured (otherwise explicitly pending; no claimed compliance), diff reviewed, docs/progress/evidence updated, no secrets or confidential material. All eight challenge stages must be documented based on actual work.
+
+## Mandatory production-readiness checklist for every milestone
+
+Before marking a milestone complete, record evidence against its exact commit for every item. Mark inapplicable items with reasons. Record severity, affected paths, corrective action, owner or follow-up, and verification for gaps. Separate source inspection, hosted checks and real deployment tests. A missing mandatory result blocks release.
+
+- [ ] Inventory operational settings, fail-fast bounds, safe templates and environment differences. Explain fixed protocol and security limits. Check tracked files, build context, artifacts and logs for secrets.
+- [ ] Trace each changed route through authorization, service, repository and typed response. Test malformed input, denial, cross-project access, session expiry, archive and concurrent writes. Preserve worker isolation and deny-by-default behavior.
+- [ ] Review schema constraints, indexes, plans, transaction duration, pool limits, pagination, retention and cancellation. Rehearse applicable migration, rollback and restore on disposable data.
+- [ ] Check safe Problem responses, correlation, structured logs and audit outcomes with synthetic markers. Inspect redaction on failure paths and verify that no credentials enter caches.
+- [ ] Verify reusable UI and hooks, scoped query keys, invalidation, no mutation replay, loading/empty/error handling, keyboard access, contrast and narrow layouts.
+- [ ] Review complexity, duplication, dependency locks, image provenance and CI permissions. Run lint, strict types, unit coverage, build, integration and browser tests. Record SonarQube new-code metrics and hotspot decisions against the targets above.
+- [ ] Exercise startup, health versus readiness, worker restart, shutdown under load and recovery. Document resource limits and deployment restrictions. Verify the exact PR head and mandatory gates before any authorized merge.

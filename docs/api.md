@@ -45,3 +45,9 @@ Expect 401 for invalid or revoked credentials, 403 for denied actions, 404 for i
 Duplicate Host or Authorization headers are rejected. A wrong current password on an otherwise authenticated password change returns 403. A 401 on a protected call ends the browser session locally and clears protected queries. A successful password change revokes every session for that account. Never retry a refresh or mutation after an ambiguous response. A concurrent refresh replay invalidates even the winning token family. Sign in again.
 
 Project selection and administrative lists use offset 0–100000, up to 50 rows per response. A list can change between pages. Run history uses a project-scoped case and cursor. A selected project needs both run.execute and results.read at admission. Archive blocks execution even for Admin. See [role defaults](auth-design.md#roles-and-permission-model--revised-with-participant-approval).
+
+## Response correlation
+
+The HTTP boundary assigns a fresh X-Request-ID and ignores client-supplied IDs. Handled failures return code, message and matching requestId. Early denials receive the same no-store and browser protection headers. The server records a JSON event with ID, status and milliseconds to response headers. In-request audit inserts share the ID. This does not guarantee an audit row for a denied or rolled-back action. Never log raw URLs, credentials, SQL values or error text.
+
+The audit UI requests one 50-event page at a time. Offset pagination can shift during concurrent inserts. GET /health reports process liveness only. Worker verification and project authorization remain mandatory for Send.

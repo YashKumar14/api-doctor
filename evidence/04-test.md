@@ -20,7 +20,7 @@ python -m venv .venv
 npm.cmd --prefix frontend ci --legacy-peer-deps
 npm.cmd --prefix quality install --ignore-scripts --no-audit --no-fund
 .venv\Scripts\ruff check backend demo-api tests
-.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py
+.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py backend/correlation.py
 .venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql
 pwsh -NoProfile -File .\tests\storage\verify.ps1
 $env:COVERAGE_FILE='.venv/.coverage'
@@ -73,3 +73,16 @@ docker compose --env-file .env.example -f compose.yaml -f compose.storage.yaml c
 ~~~
 
 After the README key setup, validate the effective stack with `docker @stack config --quiet`. In a separate disposable stack, check that changing DOCTOR_ACCESS_SECONDS to 120 schedules refresh at about 96 seconds. Test a session capped at 3600 seconds, a smaller pool, lower admission rates and a shortened worker deadline. Verify invalid overrides stop startup before requests are served. Check actual peer role, socket permissions, denied IP sockets, worker restart, exact Host/Origin rejection and absence of secret values in browser assets, worker environments and logs. Restore defaults, recreate affected containers and rerun verification. Never print the signing file. Docker, PostgreSQL, browser E2E and SonarQube remain pending.
+
+## AD-B3C-AUD-001 verification supplement
+
+Use the full personal-laptop sequence above on the final SHA. Before the disposable stack run, check the merged config and rebuild all affected targets locally on the personal laptop only.
+
+~~~powershell
+docker compose -f compose.yaml -f compose.storage.yaml -f tests/storage/compose.yaml config --quiet
+docker compose -f compose.yaml -f compose.storage.yaml -f tests/storage/compose.yaml build first second api store
+~~~
+
+After bootstrap in a disposable stack, check API health before worker verification and confirm Send remains blocked. Run the normal verifier. Use synthetic data to verify audit correlation, two simultaneous refreshes, lock contention during password reset, marker-free container logs, keyboard and narrow layout, audit paging and shutdown during an in-flight request. Confirm recovery, no mutation replay and fresh boot checks. Record observed results separately. Never copy raw logs containing secrets. These container, browser, real database and Sonar checks remain pending.
+
+Hosted Linux results for AD-B3C-AUD-001 follow the commands in .github/workflows/quality.yml. [Baseline 3d12e07](https://github.com/YashKumar14/api-doctor/actions/runs/52955434819) passed 162 pytest and 12 Vitest. [cb847af](https://github.com/YashKumar14/api-doctor/actions/runs/52963934462) passed 162 and 14. [7d75966](https://github.com/YashKumar14/api-doctor/actions/runs/52964158714) failed Ruff BLE001 before Python tests. The frontend still passed 14. [847c34b](https://github.com/YashKumar14/api-doctor/actions/runs/52964381701) passed Ruff, strict mypy on 23 files, offline Alembic SQL, 164 pytest with one Starlette warning, ESLint, TypeScript, 14 Vitest and Vite build. Python statements 1371/1905 (72%), UI statements 85.23%, branches 75.10%, lines 87.45%. These are unit totals. Check PR 1 for the final documentation and container revision.
