@@ -26,7 +26,7 @@ async def cleanup(db: AsyncSession, days: int | None) -> tuple[int, int, int]:
     # Never remove consumed digests from a live family. Lock parents before
     # children in the same order as rotation. Large families span batches.
     parents = await db.scalars(
-            text("""SELECT id FROM auth_sessions
+        text("""SELECT id FROM auth_sessions
                 WHERE absolute_expires_at <= CURRENT_TIMESTAMP
                 ORDER BY absolute_expires_at, id LIMIT 100 FOR UPDATE SKIP LOCKED""")
     )

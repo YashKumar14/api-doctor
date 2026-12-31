@@ -1,6 +1,6 @@
 # Test — B3c review head
 
-All commands below are deferred to the personal Windows laptop after 21:00 IST. The [previous Windows results](03-build.md#b3c-verification) predate the review changes. No test count or coverage is available for this revision. Use a clean checkout of the pushed head, PowerShell 7 and README prerequisites. Stop on each error. Keep local signing keys and database volumes out of Git.
+Local execution of the commands below is deferred to the personal Windows laptop after 21:00 IST. The [previous Windows results](03-build.md#b3c-verification) predate the review changes. See [hosted CI results](08-automate.md) for the separate Linux unit runs. Use a clean checkout of the pushed head, PowerShell 7 and README prerequisites. Stop on each error. Keep local signing keys and database volumes out of Git.
 
 ~~~powershell
 git status -sb
