@@ -1,6 +1,6 @@
 # B3b local storage
 
-Use the [README commands](../README.md#b3b-storage) from the repository root. The default demo remains usable without a database. The optional overlay checks storage at startup. No endpoint queries or mutates these tables. B3c must supply a verified session principal, enforce current permissions on every request, and verify authorization before any route switches to persistence.
+Use the [README commands](../README.md#b3b-storage) from the repository root. The storage overlay and migration 0002 are required. See [authenticated routes](api.md).
 
 ## Transport and trust
 
@@ -10,14 +10,14 @@ PostgreSQL 17 runs as postgres with no network, no published port, no TCP listen
 |---|---|
 | 10002 doctor_owner | Alembic DDL, seed and grants. Use one migration job at a time. |
 | 10003 doctor_boot | Interactive initialization. No HTTP server or credential reads. |
-| 10001 doctor_app | Scoped application data and narrow grants. Cannot read password hashes, create global Admin assignments, change project slugs or rewrite history. |
+| 10001 doctor_app | Scoped application data and narrow grants. Can look up a single active credential via credential_for and manage assignments under API authorization. No direct hash reads, slug changes or history rewrites. |
 
 The workers also use UID 10001 but have separate IPC volumes and no database mount. The API first binds the loopback-published listener, denies new IP sockets, verifies denial, then checks the migration head, Unix peer and bootstrap seed before serving. A failed preflight stops startup. The B1 execution gate independently requires verified worker boots. There is no TCP database fallback, password file, environment secret or need for an API key. The connection settings live in backend/storage/database.py. Runtime writes use one short async session per transaction, bounded pool and timeouts. Exceptions crossing the storage boundary omit SQL diagnostics.
 
 ## State and responsibilities
 
 - SQLAlchemy Core metadata describes the [domain schema](database-design.md) and [identity extension](auth-design.md). Alembic 0001 carries frozen DDL, grants and stable role, permission and project IDs. The Alembic version table is additional bookkeeping. Migrations never run from the HTTP process.
-- Bootstrap accepts a normalized ASCII username and 15–128 character password using an interactive hidden prompt. Argon2id runs outside the transaction. A transaction advisory lock serializes first creation. User, reserved assignment, sample specification, operation, case, revision and audit commit together. Repeating initialization verifies the existing seed without replacing credentials. Retain operator credentials securely. There is no login or password recovery feature yet.
+- Bootstrap accepts a normalized ASCII username and 15–128 character password using an interactive hidden prompt. Argon2id runs outside the transaction. A transaction advisory lock serializes first creation. User, reserved assignment, sample specification, operation, case, revision and audit commit together. Repeating initialization verifies the existing seed without replacing credentials. Retain operator credentials securely. Admins can reset passwords. There is no unauthenticated recovery.
 - Projects and domain repositories take internal actor and project IDs. These are trusted service inputs only. Active Admin is global. Other users require membership and the supported project permission. Joined queries follow ownership through the immutable parents. Project share locks serialize writes against archive changes. Global grants are protected by scope constraints and a reserved-grant trigger. Database roles are service identities, not end-user row-level policies.
 - Storage services parse contracts before opening transactions, lock case rows before appending revisions, and record final runs separately. An uncertain write carries the preallocated run ID for reconciliation. No automatic redispatch occurs. A crash before commit can lose history. Existing B1 memory is never backfilled.
 - Only reviewed synthetic /items and /items/1 paths and the narrow vocabulary in codec.py can be persisted. B2 remains broader. Schema references become checked backward node indices. Bodies preserve omitted versus explicit null. Check order is immutable. Comparison distinguishes verdict changes, safely comparable value changes, missing fields, withheld values and unevaluated checks. Display and export use the same projection. Latency uses integer microseconds rounded up and measures local execution plus IPC.

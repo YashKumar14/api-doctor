@@ -1,0 +1,41 @@
+# B3c local HTTP API
+
+Use the same loopback origin as the UI and prefix all paths with /api/v1. Send the matching Origin on writes, application/json for forms and {} for bodyless POST actions. Use UUIDs for resource IDs. Supply Authorization with scheme Bearer and the in-memory accessToken for protected calls. Never include secrets in URLs. GET /health is public.
+
+## Sessions
+
+- POST /auth/login accepts username and password. POST /auth/refresh rotates the opaque doctor_refresh cookie. Both return accessToken. JWT lifetime is at most 15 minutes and the session has an absolute seven-day limit. The HttpOnly SameSite Strict cookie is limited to /api/v1/auth. Local HTTP requires a trusted machine and other local services. Never publish this configuration.
+- POST /auth/logout revokes the session. POST /auth/password takes current and password and revokes all sessions for that account. New passwords require 15–128 characters.
+- GET /auth/me returns identity and system permissions. GET /projects returns visible projects with current rights. Lists here and in management use offset in pages of 50.
+
+## Administration
+
+Prefix these routes with /admin. Every read and mutation requires the active global Admin assignment and its corresponding reserved permission. New records return an id. Other successful mutations return 204.
+
+| Path | Methods and fields |
+| --- | --- |
+| /users | GET or POST username, password |
+| /users/{id} | PATCH displayName or active |
+| /users/{id}/password | POST password |
+| /users/{id}/roles | PUT admin boolean |
+| /roles | GET or POST code, label, permissions (project permission codes) |
+| /roles/{id} | PATCH label or DELETE unused custom role |
+| /roles/{id}/permissions | PUT permissions to replace grants |
+| /permissions | GET supported policy codes |
+| /permissions/{id} | PATCH description for a project permission |
+| /projects | GET or POST name, slug |
+| /projects/{id} | GET or PATCH name or archived |
+| /projects/{id}/members | GET |
+| /projects/{id}/members/{userId} | PUT roleId or DELETE assignment |
+| /audit | GET events |
+
+## Project data
+
+Prefix with /projects/{projectId}. Each request checks the live account, session and current project rights. Archived projects retain history.
+
+- POST /specs takes a raw B2 JSON or YAML contract up to 1 MiB and returns specId. GET /specs/{id} returns normalized operations.
+- GET /cases accepts after. POST /cases accepts operationId, draft and optional baseRevisionId. GET /revisions/{id} returns an immutable revision.
+- GET /seed returns the sample identifiers. GET /ready checks worker availability. POST /runs accepts revisionId and variant "normal" for the fixed local sample only. Never automatically retry a submission.
+- GET /runs takes caseId and optional cursor. Use next for the next page. GET /runs/{id} reads a result. POST /runs/{id}/diagnosis returns analysisId for the local fallback. GET /comparison accepts baselineId, currentId and optional download=true.
+
+Expect 401 for invalid or revoked credentials, 403 for denied actions, 404 for invisible projects or missing scoped resources, 409 for conflicts, 422 for invalid fields, 429 for throttling and 503 for unavailable dependencies. A failure after worker admission can leave the outcome uncertain. Check history before any manual resubmission.

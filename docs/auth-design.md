@@ -1,5 +1,7 @@
 # B3a-auth — authentication, authorization and audit design
 
+**B3c implementation.** The [local API](api.md) implements this design with PyJWT HS256, Argon2id, digest-only rotation and scoped database grants. The browser serializes refresh with Web Locks where supported and signals account changes across tabs without transmitting credentials. The Secure cookie exception applies only to loopback HTTP. Audit retention, public deployment controls and independent security review remain open.
+
 Participant approved adding authentication, JWT, dynamic RBAC and project-level authorization on 2026-12-30 IST. This is a design extension to the [approved database design](database-design.md), not an implementation. The participant also approved a single Admin role and multiple local projects on 2026-12-30 IST. It supersedes the single-operator, single-project and separate system/project-admin assumptions. Seed one sample project and allow Admin-created projects with project-scoped membership. No open internet signup, email delivery, federation, paid services or public hosting in this release. Use administrator provisioning (no default password); self-service recovery, MFA and public deployment are deferred. The January 23 target remains unchanged; flag schedule risk rather than drop security tests.
 
 ## Data model (nine additional tables)

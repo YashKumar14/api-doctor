@@ -1,5 +1,7 @@
 # API Doctor architecture — approved
 
+**B3c implementation.** FastAPI controllers in backend/auth share live-session dependencies and transactional storage. The browser uses one TanStack Query client, Zod validation and memory-only bearer credentials. Project reads and management have separate guards. The API requires PostgreSQL and a signing secret. Only the verified sample reaches the worker.
+
 P1 design against the [approved requirements](requirements.md). One seeded sample project, administrator-created additional local projects and synthetic data; the original single-operator/single-project assumptions are superseded by the approved authentication/RBAC extension. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
 
 ## Approval conditions

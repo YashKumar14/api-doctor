@@ -1,6 +1,6 @@
 # API Doctor
 
-B1 local scaffold for one synthetic GET /items/1. Send starts locked. Windows Docker Desktop verification passed on 2026-12-31. Verify each new stack before use. The default stack has no database, live AI or public hosting. HTTP runs remain in memory until B3c authorization is verified. See [B3b storage](#b3b-storage) for the separate PostgreSQL workflow.
+Local authenticated workspace for synthetic API checks. PostgreSQL, a signing key and verified workers are required for Send. See the [HTTP contract](docs/api.md). No live AI or public hosting.
 
 ## Local development
 
@@ -17,33 +17,11 @@ npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run build
 ~~~
 
-For a locked preview, serve the built UI and API together from the frontend directory. Rebuild after UI edits.
-
-~~~powershell
-Push-Location frontend
-..\.venv\Scripts\python -m uvicorn api:app --app-dir ../backend --host 127.0.0.1 --port 8000 --no-access-log
-Pop-Location
-~~~
-
-Open http://127.0.0.1:8000 and stop with Ctrl+C. The lint script typechecks TypeScript. Tests substitute the worker connection and do not certify isolation.
-
-## Windows isolation and smoke test
-
-Stop the preview. Use Docker Desktop for Windows in Linux container mode, the local desktop-linux context without DOCKER_HOST, and PowerShell 7. Run only against this disposable demo. The verifier deliberately kills and starts both project workers in sequence.
-
-~~~powershell
-docker compose config
-docker compose up --build -d
-.\verify.ps1
-~~~
-
-The verifier first confirms a locked POST returns 503. It then checks both socket owners and modes (UID 10001, 0600), network mode, worker probes for denied IPv4/IPv6 creation and fresh boot IDs after recovery. It enables the current pair in API temporary storage and submits one seeded request. Expect status 200 and body {"id":1,"quantity":2}. Reload the page and select Send to repeat. An unchecked response has no assertions. **Latency measures local synthetic fixture execution plus IPC**, excluding browser round trips and external network latency.
-
-If verification fails, leave Send locked. Inspect with docker compose logs first second api and repeat verification after resolving the cause or restarting workers. No TCP fallback. Stop with docker compose down. See [build evidence](evidence/03-build.md) for checks actually run.
+The lint script checks TypeScript. For host coverage, Docker integration and browser commands see [B3c verification](evidence/03-build.md#b3c-verification). Use the stack below to run the UI.
 
 ## Offline contract parser (B2)
 
-With `backend` on the Python import path, call `contracts.parse_contract(raw_bytes, media_type)` with UTF-8 `application/json` or `application/yaml`. The caller must bound any upload before buffering it. The function returns a tuple only after validating the entire document or raises `ContractError`. Treat pointer segments as untrusted data. No upload endpoint, persistence or dispatch is wired in.
+With `backend` on the Python import path, call `contracts.parse_contract(raw_bytes, media_type)` with UTF-8 `application/json` or `application/yaml`. The caller must bound any upload before buffering it. The function returns a tuple only after validating the entire document or raises `ContractError`. Treat pointer segments as untrusted data. The scoped specs route uses this parser. Upload cannot authorize execution.
 
 The supported subset uses literal GET/POST paths, optional POST JSON bodies, exact response statuses, objects, required properties, arrays, scalar enums and inclusive numeric bounds. Quote YAML strings that resemble numbers or booleans. Only GET /items/1 maps to the fixture. This identity does not unlock Send.
 
@@ -60,7 +38,7 @@ The API uses a dedicated bridge because Docker Desktop suppressed port publicati
 [Implementation and recovery notes](docs/storage.md) cover the database boundary and limitations. Use PowerShell 7 at the repository root, Docker Desktop with Linux containers and the local desktop-linux context. Install development dependencies as above. To run the scoped checks:
 
 ~~~powershell
-.venv\Scripts\python -m mypy --platform linux --strict --follow-imports=silent backend/storage
+.venv\Scripts\python -m mypy --platform linux --strict --follow-imports=silent backend/storage backend/auth backend/api.py
 .venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql
 .\tests\storage\verify.ps1
 ~~~
@@ -72,6 +50,12 @@ The verifier creates a uniquely named **disposable** stack with no published por
 This is a separate operator workflow. Do not run the synthetic test bootstrap on this stack. Choose your own first Admin username and password at the interactive prompts. There is no default account. Use a dedicated trusted Docker installation.
 
 ~~~powershell
+$privateDir = Join-Path $env:LOCALAPPDATA "API-Doctor"
+New-Item -ItemType Directory -Force $privateDir | Out-Null
+$env:DOCTOR_KEY_FILE = Join-Path $privateDir "jwt"
+$key = [IO.File]::Open($env:DOCTOR_KEY_FILE, "CreateNew", "Write")
+try { $key.Write([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) } finally { $key.Dispose() }
+
 $stack = @('compose','-f','compose.yaml','-f','compose.storage.yaml')
 docker @stack up -d --build --wait postgres
 docker @stack run --rm --build migrate
@@ -79,11 +63,11 @@ docker @stack run --rm --build bootstrap
 docker @stack run --rm --build store
 ~~~
 
-Stop on any failed command. The migration runs once per schema upgrade. Bootstrap only initializes an empty account store. A second invocation leaves credentials and history unchanged. For subsequent starts, start PostgreSQL and run the store check. To exercise the optional startup check in the API image, run:
+Stop on any failed command. The migration runs once per schema upgrade. Bootstrap only initializes an empty account store. A second invocation leaves credentials and history unchanged. For subsequent starts, start PostgreSQL and run the store check. Generate the key only once. In a new terminal restore the privateDir, DOCTOR_KEY_FILE and stack variables before running Compose. Protect the binary file like a password. Prefer a private folder outside synchronized workspaces and set DOCTOR_KEY_FILE to that absolute file path for Compose. Never commit or upload it. Back up existing databases before migrating.
 
 ~~~powershell
 docker @stack up -d --build api
 .\verify.ps1
 ~~~
 
-Replacing the API container loses B1 in-memory runs. Run verification after starting the stack and whenever workers change. Even with the storage overlay the HTTP routes still use B1 memory only. Database-backed routes and login remain unavailable. Stop this stack with docker @stack down without the volumes option.
+Use the default Compose project for these commands. The verifier restarts both workers deliberately, verifies denied IP sockets, IPC permissions and new boot IDs, then unlocks the current pair. Repeat after worker changes. Open http://127.0.0.1:8000 and sign in. Send runs the seeded GET /items/1 and saves its result. Latency includes local fixture execution and IPC. Use Users to create an account, then Projects to assign a role. Admin is global. Disable accounts or archive projects to retain history. Stop with docker @stack down and preserve the volumes.

@@ -133,3 +133,39 @@ npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage
 ~~~
 
 Linux storage-only pytest measured 490/618 statements. Combined Windows and Linux coverage measured 965/1184 statements (82% rounded) using .coveragerc path mapping. Separate bootstrap, migration, startup and worker processes are outside pytest coverage. Frontend LCOV used the B1/B2 local coverage provider and covered App.tsx only (20/23 lines). No SonarQube scan or new-code gate result. No database-backed route should be enabled before B3c review and verification. Participant review and commit decision pending.
+
+## B3c verification
+
+2026-12-31 IST · Codex IDE session on personal Windows laptop · exact model unknown. The participant approved B3b and requested authenticated persistence, administration, project isolation, frontend integration and verification before commit. No real credentials, live model requests or public deployment used.
+
+Migration 0002, service and dependency layers and the [local HTTP contract](../docs/api.md) replace anonymous in-memory execution. Argon2id and a restricted credential lookup support login. JWT claims identify a live session. Database grants decide actions on each request. The UI uses TanStack Query, typed parsing, scoped keys, account-change invalidation and non-retrying mutations.
+
+### Reproduce from the repository root
+
+Use the [README setup](../README.md). Browser verification requires Windows Docker Desktop, local Chrome and free loopback port 8000. Both Docker suites create disposable projects. The browser suite runs the worker verifier and deliberately restarts its workers.
+
+~~~powershell
+.\tests\storage\verify.ps1
+$env:COVERAGE_FILE='.venv/.coverage'; .venv\Scripts\ruff check backend demo-api tests
+.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py
+.venv\Scripts\python -m pytest -q --cov=backend --cov=demo-api --cov-report=
+.venv\Scripts\python -m coverage combine --append --keep .venv/pgcov
+.venv\Scripts\python -m coverage xml -o .venv/coverage.xml
+.venv\Scripts\python -m coverage report
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportsDirectory=node_modules/.coverage
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run browser
+~~~
+
+### Observations
+
+- Docker lifecycle passed. Alembic reported no pending operations. Empty bootstrap refusal was expected. Concurrent initialization, rollback, downgrade and re-upgrade, peer restrictions, restart and separate restore with 53 runs, anonymous rejection and worker recovery passed. Two integration test functions exercise multiple transactions and HTTP scenarios.
+- Direct denial matrix covers 20 management routes for anonymous, Developer, Tester, Viewer and custom principals. Scoped foreign references, reserved grants, archive/restore, account disablement, password change/reset, simultaneous refresh replay and competing Admin demotions passed. Only one concurrent refresh succeeded and replay revoked the session.
+- Ruff passed. Strict mypy passed on 20 files in the indicated scope. 86 host tests passed with one Starlette HTTPX TestClient deprecation warning. Combined Python statement coverage reached 86% (1,522 of 1,764). Initial tracing missed async continuations. Enabling greenlet and thread tracing for SQLAlchemy produced 82% storage and 89% API/auth in the two Docker reports. XML includes worker modules even though the independent Chrome process contributes no coverage.
+- TypeScript passed, eight Vitest tests passed, LCOV generated. Statements 85.28%, lines 87.91%, branches 75.45%. Vite built 172 modules with nonblocking TanStack directive and Zod annotation warnings.
+- First Chrome run timed out assigning a role. Updated UUID parsing for stable seeded identifiers and made selectors specific. Two subsequent runs passed. Final run took 1.7 minutes. Checked locked Send, real authenticated execution and persisted history after reload, user creation and Viewer assignment, hidden management navigation, disabled Viewer execution, 375-pixel width, empty localStorage and logout after reload.
+
+### Review limits
+
+Local HTTP only. Protect the signing file and backups. Session throttling is per process. Browser coverage is one Chrome workflow. Audit retention and expired-session cleanup remain operational follow-ups. Archive or permission changes during dispatch can prevent final recording or disclosure. Check history before repeating a request. Execution remains restricted to the seeded synthetic operation. SonarQube, duplication metrics, hotspot review and the new-code quality gate are pending. Review migration grants, session behavior and UI before committing.
