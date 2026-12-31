@@ -169,3 +169,7 @@ npm.cmd --prefix frontend run browser
 ### Review limits
 
 Local HTTP only. Protect the signing file and backups. Session throttling is per process. Browser coverage is one Chrome workflow. Audit retention and expired-session cleanup remain operational follow-ups. Archive or permission changes during dispatch can prevent final recording or disclosure. Check history before repeating a request. Execution remains restricted to the seeded synthetic operation. SonarQube, duplication metrics, hotspot review and the new-code quality gate are pending. Review migration grants, session behavior and UI before committing.
+
+## B3c review follow-up — 2026-12-31 IST
+
+Codex used GitHub source access, terminal editing, static parsing and remote feature commits. See [findings](05-review.md), [deferred tests](04-test.md) and [automation](08-automate.md). The earlier personal-laptop test and coverage figures apply only to the earlier source. This head requires fresh verification before merge.

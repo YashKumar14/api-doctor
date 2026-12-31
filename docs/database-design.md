@@ -1,6 +1,6 @@
 # B3a PostgreSQL design — approved
 
-**B3c implementation.** Migration 0002 retains all 17 tables. It grants doctor_app single-name credential lookup and constrained account writes, role assignment, label edits and audit reads. Protected role and last-active-Admin triggers supplement serialized service mutations. See [storage](storage.md) and [local API](api.md).
+**B3c implementation.** Migration 0003 adds [owner-only retention](storage.md#b3c-maintenance) and a global audit index. Migration 0002 retains all 17 tables. It grants doctor_app single-name credential lookup and constrained account writes, role assignment, label edits and audit reads. Protected role and last-active-Admin triggers supplement serialized service mutations. See [storage](storage.md) and [local API](api.md).
 
 Drafted and approved by the participant on 2026-12-30 (IST). This specifies future B3b work under the [approved architecture](architecture.md) and [MVP requirements](requirements.md). B1 still uses process memory. B2 parses offline. No migration or database has been run.
 

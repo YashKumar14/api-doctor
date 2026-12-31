@@ -1,0 +1,18 @@
+# Review — B3c, 2026-12-31 IST
+
+Codex in the IDE conversation, exact displayed model unknown. Participant authorized feature commits and a PR subject to office-device restrictions and conditional merge gates. The configured checkout path was absent. Git status failed and shell git ls-remote could not resolve github.com. Used the authorized GitHub connector to read main 42b8d9b and feature 7be08fa (4 ahead, 0 behind, 49 changed paths), retrieve project source in a temporary review directory and publish fast-forward commits. Unpublished local work was unavailable and untouched. No elevated access, system changes or services.
+
+## Findings and changes
+
+- Rechecked results.read alongside run.execute after the worker probe. The backend uses fixed fixture and revision checks, scoped parent joins, current memberships, archived-write restrictions and post-dispatch checks. The worker transport changes in the original branch were type annotations. Socket ownership, verified boots, timeouts and global admission remain required.
+- Checked the HS256 allowlist, issuer, audience, type, identity, lifetime and live database session. Tightened numeric dates and rejected duplicate Host and Authorization headers. Rotation locks a family and rereads token state. Use database wall time for expiry and consumption after waits. Replay commits revocation before 401. Argon2id verification uses a dummy hash and bounded off-thread work.
+- Inspected the management dependencies and scope constraints, reserved codes, serialized last-admin changes and disable/reset revocation. Inspected bound SQL, pagination limits, audit ordering, generic errors, same-origin writes and absence of user-selected worker URLs. No new outbound route. No claim of penetration testing.
+- The old password route excluded every 401 from expiry handling. Distinguish wrong current password (403) from invalid session (401). Drop inactive queries immediately, hide stale assignment choices on query errors and avoid false empty announcements. Existing results rendering already checked permissions. Refetch and server checks remain essential.
+- New owner-only retention and migration need live PostgreSQL verification. No default audit deletion. Added tests for expiry policy, replay lineage, cross-project reads, permission checks, archived execution, duplicate headers and browser expiry.
+- Normalized mixed encoding in PROGRESS.md. Checked original bytes by reversing the connector decoding with iconv and comparing git hash-object to the remote blob.
+
+## Static evidence and limits
+
+Used GitHub compare and source reads, git diff --no-index and targeted review of changed code, configuration, tests and evidence. Checked added lockfile registry URLs. Python ast.parse accepted 43 Python files. node --check frontend/api.ts and node --check quality/eslint.config.mjs emitted no errors. git diff --no-index --check against the downloaded originals emitted no whitespace diagnostics for changed files. Reviewed signing-key and credential handling and scanned source for common private key, GitHub token, AWS access key and JWT patterns. No matching credentials identified. This limited check does not certify history, dependencies or arbitrary secrets.
+
+Risks still requiring verification include concurrent revocation and cleanup, database trigger behavior, permission changes between admission and recording, multi-tab refresh, accessibility, per-process limits and the HTTP-only cookie exception. Account creation and reset hash while the serialized admin transaction is open. Measure contention before scaling. Offset-based lists can shift during edits. No unrestricted deployment approval. See [pending verification](04-test.md).

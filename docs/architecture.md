@@ -142,3 +142,9 @@ The participant approved the architecture; the B1 isolation and latency gates ab
 ## Frontend engineering standard
 
 During frontend integration after B1/B2 verification, migrate initial fetch/useEffect server state to TanStack Query, provide reusable data-driven components and semantic Tailwind/CSS design tokens, test accessible responsive layouts and UI states, and preserve the worker gate. Follow [AGENTS.md](../AGENTS.md) for the engineering quality criteria. This is a planned integration, not a dependency already installed.
+
+## B3c final review
+
+The authenticated persistence path supersedes the anonymous scaffold. The browser uses a single TanStack Query client, identity and actor/path keys, mutation invalidation and zero inactive query retention. Session events clear the client. Polling can lag authorization changes. The server checks live identity and current database grants independently. Execution rechecks results.read and run.execute after the worker probe. The PostgreSQL connection is released before IPC. Worker socket ownership, boot verification, fixture identity and global limits remain mandatory.
+
+Maintenance runs separately as the migration owner. The API never receives purge privileges. See [storage operations](storage.md#b3c-maintenance) and [security review](../evidence/05-review.md).

@@ -39,3 +39,9 @@ Prefix with /projects/{projectId}. Each request checks the live account, session
 - GET /runs takes caseId and optional cursor. Use next for the next page. GET /runs/{id} reads a result. POST /runs/{id}/diagnosis returns analysisId for the local fallback. GET /comparison accepts baselineId, currentId and optional download=true.
 
 Expect 401 for invalid or revoked credentials, 403 for denied actions, 404 for invisible projects or missing scoped resources, 409 for conflicts, 422 for invalid fields, 429 for throttling and 503 for unavailable dependencies. A failure after worker admission can leave the outcome uncertain. Check history before any manual resubmission.
+
+## Authentication failures and cache lifetime
+
+Duplicate Host or Authorization headers are rejected. A wrong current password on an otherwise authenticated password change returns 403. A 401 on a protected call ends the browser session locally and clears protected queries. A successful password change revokes every session for that account. Never retry a refresh or mutation after an ambiguous response. A concurrent refresh replay invalidates even the winning token family. Sign in again.
+
+Project selection and administrative lists use offset 0–100000, up to 50 rows per response. A list can change between pages. Run history uses a project-scoped case and cursor. A selected project needs both run.execute and results.read at admission. Archive blocks execution even for Admin. See [role defaults](auth-design.md#roles-and-permission-model--revised-with-participant-approval).

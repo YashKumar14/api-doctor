@@ -35,3 +35,16 @@ docker @stack cp postgres:/tmp/doctor.dump "$BackupDirectory/doctor.dump"
 Verify a restore in a fresh isolated stack with the same peer roles and an empty target database owned by doctor_owner. Use pg_restore with exit-on-error, verify head and record counts, run the store check, then switch only after review. Keep the prior volume and compatible application until recovery is confirmed. The temporary server copy remains inside the database container until removed. Never drop, downgrade or reset a real deployment as a recovery shortcut.
 
 The disposable verification script exercises a separate fresh database, an independent restored database, rollback on failed writes, restart durability and destructive downgrade/re-upgrade. It creates random synthetic credentials in memory and retains no usable login. Its Linux-only integration suite runs via pytest in a network-disabled test image. The Windows host suite remains independent. SonarQube analysis and actual new-code quality gates remain separate release checks.
+
+## B3c maintenance
+
+Migration 0003 adds a global audit chronology index and replaces the immutable audit trigger. The application still cannot delete audit events or session records. Updates to audit rows are always rejected. Only the offline doctor_owner job can delete audit records strictly older than the transaction-local retention cutoff. The job has no HTTP endpoint or background schedule. Downgrade restores the original trigger and drops the index. Deleted data requires a backup to recover.
+
+After backup and verification on the personal machine, use the README stack variables and the matching migration image. The first command performs expired-session cleanup only. The second also permanently removes old audit events and requires an explicit retention decision. The example uses 90 days.
+
+~~~powershell
+docker @stack run --rm migrate python -m storage.maintenance
+docker @stack run --rm -e DOCTOR_AUDIT_RETENTION_DAYS=90 migrate python -m storage.maintenance
+~~~
+
+Unset retains all audit events. Valid settings are whole days 1–3650. Invalid settings abort before any writes. Each invocation locks up to 100 absolutely expired families, skipping locked rows, removes up to 1,000 child tokens before empty parents and optionally deletes up to 1,000 audit rows. Review counts and repeat in a later maintenance window if necessary. Zero may mean rows were locked. All changes commit together. Revoked but unexpired sessions retain replay evidence. The UTC database clock defines the cutoff. No test history, user attribution or backup is pruned.

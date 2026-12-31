@@ -71,3 +71,11 @@ docker @stack up -d --build api
 ~~~
 
 Use the default Compose project for these commands. The verifier restarts both workers deliberately, verifies denied IP sockets, IPC permissions and new boot IDs, then unlocks the current pair. Repeat after worker changes. Open http://127.0.0.1:8000 and sign in. Send runs the seeded GET /items/1 and saves its result. Latency includes local fixture execution and IPC. Use Users to create an account, then Projects to assign a role. Admin is global. Disable accounts or archive projects to retain history. Stop with docker @stack down and preserve the volumes.
+
+## B3c review and operations
+
+Review the [permission matrix](docs/auth-design.md#roles-and-permission-model--revised-with-participant-approval), [maintenance policy](docs/storage.md#b3c-maintenance) and [verification checklist](evidence/04-test.md). Use migration head 0003 with this build. Back up before upgrading. Keep Send locked until the existing worker verification succeeds.
+
+This build supports one local API process on a trusted loopback host. Login and own-password verification share six attempts per account and 30 total per rolling minute, with two concurrent hash operations per process. The separate execution pool admits 30 starts per minute and two concurrent jobs. Neither counter survives restart or coordinates replicas. Refresh and management calls have no equivalent distributed abuse protection. Do not scale out without shared admission, rate limits, trusted proxy rules and a reviewed worker allocation design.
+
+The HTTP cookie exception is local only. Cookies are not port-isolated. Do not run this application alongside untrusted services sharing the hostname. A future deployment requires HTTPS throughout the browser session, Secure on refresh cookie creation and clearing, HttpOnly, SameSite Strict, host-only scope, exact HTTPS Origin and Host validation, protected key storage and an independent deployment review. A TLS proxy alone does not change these application settings. No public deployment is configured.
