@@ -17,3 +17,5 @@ Pinned all four action SHAs, runner release, Python and Node versions to the obs
 ## Independent U1.5 diagnosis
 
 The diagnosis branch extends strict mypy to backend/analysis and triggers the read-only quality workflow on pushes to feature/b4-diagnosis. It retains the main PR check. [First hosted run](https://github.com/YashKumar14/api-doctor/actions/runs/52943460465) passed. No new external service, dependency or deployment. Remove the branch-specific trigger when the independent work is integrated. B3c remains on its own verification path.
+
+[Run 52943708361](https://github.com/YashKumar14/api-doctor/actions/runs/52943708361) verified d7469a3 on feature/b4-diagnosis. Ruff, strict mypy on 25 files, offline Alembic SQL, pytest, ESLint, TypeScript, Vitest, the 172-module Vite build and coverage upload passed. See [test results](04-test.md#independent-u15-diagnosis). This evidence is specific to the independent branch.

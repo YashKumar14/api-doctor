@@ -74,3 +74,5 @@ Date | Task | Change | Verification | Evidence/commit/PR links | Next step/block
 2026-12-31 | B3c hosted checks | [Pinned CI passed on 2fa13b9](https://github.com/YashKumar14/api-doctor/actions/runs/52932511034), 126 Python and 10 UI tests | Added focused HTTP auth regressions for the next CI run | [PR 1](https://github.com/YashKumar14/api-doctor/pull/1) remains draft pending personal verification
 
 2026-12-31 | U1.5 independent work | Reused stored run, assertion and OpenAPI types for diagnostic observations and mock guidance | [Evidence](evidence/03-build.md#independent-u15-diagnosis) | B3c runtime verification remains mandatory before integration
+
+2026-12-31 | U1.5 review | [Integration plan](docs/diagnosis-integration.md) drafted against d7469a3 | [Hosted CI](https://github.com/YashKumar14/api-doctor/actions/runs/52943708361) passed 171 pytest and 10 Vitest tests, 112 of 112 analysis statements covered | [Review](evidence/05-review.md) | Await B3c personal-laptop verification before runtime integration

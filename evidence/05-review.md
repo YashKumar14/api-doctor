@@ -30,3 +30,15 @@ No office dependency installation, Docker, SonarQube, service startup or system 
 ## Independent U1.5 diagnosis
 
 Reviewed the existing scoped fallback and stored assertion types. Kept authorization, verdicts and raw fixture data outside the provider interface. The service allows only bounded references to failed checks, preserves typed differences and suppresses withheld evidence. Added a mixed-failure regression to check distinct guidance selection, the three-action cap, complete observations and unchanged run data. Static review and hosted unit coverage cannot verify future DB authorization, HTML rendering or behavior of a live provider. Those integrations are outside this independent branch.
+
+### U1.5 acceptance review at d7469a3
+
+Codex used the GitHub connector to verify the branch tip, draft PR 1 and hosted run 52943708361. Reviewed requirement U1.5, the four analysis files, tests, storage fallback, FastAPI authorization and browser query lifecycle against the source snapshot. Checked reviewed files against remote Git blob IDs with git hash-object. No local runtime tests or dependency installation.
+
+The offline module preserves observations and separates suggestions. The existing endpoint still returns an ID only. U1.5 remains open until users can inspect evidence and retain authorized manual editing through provider failures. The [integration plan](../docs/diagnosis-integration.md) records these remaining boundaries.
+
+- A matching revision UUID cannot establish project access. Require scoped parent resolution before projection and reauthorization after ranking.
+- Existing timeout tests inject TimeoutError. Actual cancellation and blocked adapters are separate risks. Duplicate index values are rejected, but duplicate JSON object member names are not explicitly checked. Require unambiguous decoding before admitting an external adapter.
+- A provider is trusted application code, not a sandbox. Source is currently mock for every successful selection. Keep live providers disabled. Verify provenance and enforce input and output limits before extending this interface.
+- Frozen models can contain mutable lists or dictionaries. Never share mutable run snapshots across requests. Validate stored evidence before projection. Never derive missing fields from redaction or render unchecked persisted suggestions.
+- Keep legacy fallback reads compatible and validate the concurrent insert winner. Verify cache isolation and the editor separately. No runtime behavior was changed during this review.

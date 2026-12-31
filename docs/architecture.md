@@ -170,3 +170,5 @@ Limit the ranking operation to one second and the returned bytes to 512. An adap
 ### Deferred integration
 
 After B3c passes, load the run and its pinned revision under the same authorized project with a live session, project.read, results.read and diagnosis.create. Reject archived writes. Reuse saved analyses, release the transaction before ranking, then recheck access before storing or disclosing results. Retain the existing unique run constraint, concurrent winner selection and audit. Decide how older fallback rows and analysisId callers transition to the structured response before changing the route. The current Send path runs a seeded revision with zero checks. A real failed run requires the deterministic checked execution path. End-to-end evidence, RBAC races, storage and UI wiring are pending.
+
+See the [U1.5 integration plan](diagnosis-integration.md) for authorization, persistence, cache behavior and acceptance tests after B3c verification.
