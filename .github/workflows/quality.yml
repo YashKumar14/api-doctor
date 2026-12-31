@@ -1,0 +1,49 @@
+name: B3c quality
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Python checks
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+          ruff check backend demo-api tests
+          python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py
+          alembic -c backend/alembic.ini upgrade head --sql > /dev/null
+          python -m pytest -q --cov=backend --cov=demo-api --cov-report=xml:coverage.xml --cov-report=term
+      - name: Frontend checks
+        run: |
+          npm --prefix frontend ci --legacy-peer-deps
+          npm --prefix quality install --ignore-scripts --no-audit --no-fund
+          node quality/node_modules/eslint/bin/eslint.js --config quality/eslint.config.mjs "frontend/*.{ts,tsx}"
+          npm --prefix frontend run lint
+          npm --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage.reporter=text
+          npm --prefix frontend run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage
+          path: |
+            coverage.xml
+            frontend/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 5
