@@ -8,7 +8,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from storage.database import Database
 from storage.schema import audit, sessions, tokens, users
 
-from .security import LIFETIME, Change, Fault, Login, Principal, Security, digest, invalid
+from .security import (
+    LIFETIME,
+    Change,
+    Fault,
+    Login,
+    Principal,
+    Security,
+    digest,
+    invalid,
+)
 
 
 async def log(
