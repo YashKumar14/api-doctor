@@ -4,11 +4,12 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { newClient } from './api'
+import { newClient, useEdit } from './api'
 import { Users, Projects, Roles, Audit, Permissions } from './Management'
 
 const id = '00000000-0000-4000-8000-000000000001'
@@ -137,4 +138,35 @@ test('audit renders the outcome', async () => {
   setup(Audit)
   await screen.findByText('login')
   expect(screen.getByText('success')).toBeTruthy()
+})
+
+test('audit requests only the selected page', async () => {
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    action: "login", outcome: "success", created_at: "2026-12-31",
+    id: id.slice(0, -2) + String(i).padStart(2, '0'),
+  }))
+  const sent = setup(Audit, { ...tables, audit: rows })
+  await screen.findAllByText('login')
+  expect(fetch).toHaveBeenCalledTimes(1)
+  click('Next')
+  await sent('audit?offset=50', 'GET')
+  click('Previous')
+  expect(screen.getByText('Page 1')).toBeTruthy()
+})
+
+test('admin credentials stay out of mutation variables', async () => {
+  const client = newClient()
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
+  const { result } = renderHook(useEdit, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+  const edit = { path: 'users/' + id + '/password', method: 'POST' as const,
+    body: { password: 'synthetic-marker' } }
+  const first = result.current.submit(edit)
+  await expect(result.current.submit(edit)).rejects.toMatchObject({ status: 409 })
+  await first
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(client.getMutationCache().getAll().map(m => m.state.variables)).toEqual([undefined])
 })

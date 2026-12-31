@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   account,
-  audit,
+  useAuditPage,
   permission,
   project,
   membership,
@@ -17,11 +17,13 @@ function useActions() {
   const action = useEdit()
   function act(edit: Edit) {
     if (action.isPending) return
-    action.mutate(edit)
+    void action.submit(edit).catch(() => {
+      // Alert below renders the mutation error.
+    })
   }
   return {
     act,
-    save: action.mutateAsync,
+    save: action.submit,
     busy: action.isPending,
     error: <Alert error={action.error} />,
   }
@@ -495,11 +497,25 @@ export function Projects({ actor }: Props) {
   )
 }
 export function Audit({ actor }: Props) {
-  const events = useList(actor, '/admin/audit', audit)
+  const [offset, setOffset] = useState(0)
+  const { query: events, pageSize, maxOffset } = useAuditPage(actor, offset)
   return (
     <section>
       <h2>Recent activity</h2>
+      <div className="row">
+        <Button disabled={!offset} onClick={() => setOffset(offset - pageSize)}>
+          Previous
+        </Button>
+        <span role="status">Page {offset / pageSize + 1}</span>
+        <Button
+          disabled={!!events.error || events.data?.length !== pageSize || offset >= maxOffset}
+          onClick={() => setOffset(offset + pageSize)}
+        >
+          Next
+        </Button>
+      </div>
       <Load query={events} />
+      {!events.error && events.data?.length === 0 && <p>No events on this page.</p>}
       {!events.error &&
         events.data?.map((a) => (
           <div className="row" key={a.id}>

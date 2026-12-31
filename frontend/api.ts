@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { z } from 'zod'
 import {
   QueryClient,
@@ -204,6 +205,12 @@ export function useResource<T>(
     refetchInterval: interval ?? false,
   })
 }
+const pageSize = 50
+const maxOffset = 100000
+export function useAuditPage(actor: string, offset: number) {
+  const query = useResource(actor, '/admin/audit?offset=' + offset, z.array(audit), true, 30000)
+  return { query, pageSize, maxOffset }
+}
 export function useList<T>(
   actor: string,
   path: string,
@@ -216,7 +223,7 @@ export function useList<T>(
     refetchInterval: 30000,
     queryFn: async ({ signal }) => {
       const rows: T[] = []
-      for (let offset = 0; offset <= 100000; offset += 50) {
+      for (let offset = 0; offset <= maxOffset; offset += pageSize) {
         const page = await request(
           path + '?offset=' + offset,
           z.array(schema),
@@ -225,7 +232,7 @@ export function useList<T>(
           signal,
         )
         rows.push(...page)
-        if (page.length < 50) return rows
+        if (page.length < pageSize) return rows
       }
       throw new Error('List limit reached')
     },
@@ -238,18 +245,37 @@ export type Edit = {
 }
 export function useEdit() {
   const client = useQueryClient()
-  return useMutation({
-    mutationFn: ({ path, method, body }: Edit) =>
-      request(
+  // Mutation variables survive settlement while observed. Keep credentials out.
+  const pending = useRef<Edit | null>(null)
+  const busy = useRef(false)
+  const mutation = useMutation({
+    mutationFn: () => {
+      if (!pending.current) throw new Failure(409)
+      const { path, method, body } = pending.current
+      pending.current = null
+      return request(
         '/admin/' + path,
         z.union([z.object({ id }), empty]),
         method,
         body,
-      ),
+      )
+    },
     onSuccess: async () => {
       await client.invalidateQueries()
     },
   })
+  async function submit(edit: Edit) {
+    if (busy.current) throw new Failure(409)
+    busy.current = true
+    pending.current = edit
+    try {
+      return await mutation.mutateAsync()
+    } finally {
+      pending.current = null
+      busy.current = false
+    }
+  }
+  return { submit, error: mutation.error, isPending: mutation.isPending }
 }
 export function useSend(projectId: string) {
   const client = useQueryClient()
