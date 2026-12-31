@@ -17,6 +17,7 @@ from storage.schema import (
 
 from .deps import Context, Service, admin
 from .management import (
+    BUILT_IN_ROLES,
     Assignment,
     Description,
     Grants,
@@ -113,6 +114,7 @@ async def role_list(ctx: Roles, offset: Offset = 0) -> list[Row]:
             roles.c.scope,
             roles.c.label,
             codes.label("permissions"),
+            roles.c.code.in_(BUILT_IN_ROLES).label("builtIn"),
         ).order_by(roles.c.code),
         offset,
     )

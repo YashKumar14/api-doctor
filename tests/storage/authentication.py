@@ -102,6 +102,10 @@ async def exercise(app):
         )
     )["id"]
     roles = await admin.call("GET", "/admin/roles")
+    for builtin in roles:
+        if builtin["code"] in {"developer", "tester", "viewer"}:
+            assert builtin["builtIn"] is True
+            await admin.call("DELETE", f"/admin/roles/{builtin['id']}", 409)
     custom = await admin.call(
         "POST",
         "/admin/roles",

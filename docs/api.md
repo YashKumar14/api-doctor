@@ -18,8 +18,8 @@ Prefix these routes with /admin. Every read and mutation requires the active glo
 | /users/{id} | PATCH displayName or active |
 | /users/{id}/password | POST password |
 | /users/{id}/roles | PUT admin boolean |
-| /roles | GET or POST code, label, permissions (project permission codes) |
-| /roles/{id} | PATCH label or DELETE unused custom role |
+| /roles | GET includes builtIn, POST takes code, label and project permissions |
+| /roles/{id} | PATCH label or DELETE unused custom role (409 for default project roles or roles in use) |
 | /roles/{id}/permissions | PUT permissions to replace grants |
 | /permissions | GET supported policy codes |
 | /permissions/{id} | PATCH description for a project permission |

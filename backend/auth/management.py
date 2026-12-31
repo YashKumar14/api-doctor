@@ -19,6 +19,8 @@ from storage.schema import (
 from .security import Form, Password
 from .sessions import log, revoke
 
+BUILT_IN_ROLES = ("admin", "developer", "tester", "viewer")
+
 
 class NewUser(Password):
     username: str = Field(pattern="^[a-z0-9][a-z0-9_.-]{0,63}$")
@@ -69,6 +71,7 @@ class Management(Projects):
         super().__init__(db, actor)
 
     async def create_user(self, name: str, encoded: str) -> UUID:
+        await self.admin("users.manage")
         key = uuid4()
         await self.db.execute(
             insert(users).values(id=key, username=name, password_hash=encoded)
@@ -90,6 +93,7 @@ class Management(Projects):
             raise Conflict
 
     async def edit_user(self, key: UUID, form: UserEdit) -> None:
+        await self.admin("users.manage")
         await self.check_user(key)
         stmt = update(users).where(users.c.id == key).values(updated_at=func.now())
         if form.active is False:
@@ -103,6 +107,7 @@ class Management(Projects):
         await log(self.db, "users.manage", self.actor, key)
 
     async def reset(self, key: UUID, encoded: str) -> None:
+        await self.admin("users.manage")
         await self.check_user(key)
         await self.db.execute(
             update(users)
@@ -113,6 +118,7 @@ class Management(Projects):
         await log(self.db, "users.manage", self.actor, key)
 
     async def set_admin(self, key: UUID, enabled: bool) -> None:
+        await self.admin("users.manage")
         await self.admin("roles.manage")
         await self.check_user(key)
         if enabled:
@@ -129,6 +135,7 @@ class Management(Projects):
         await log(self.db, "roles.manage", self.actor, key)
 
     async def role_change(self, key: UUID, label: str | None) -> None:
+        await self.admin("roles.manage")
         code = await self.db.scalar(
             select(roles.c.code).where(roles.c.id == key, roles.c.scope == "project")
         )
@@ -136,7 +143,7 @@ class Management(Projects):
             raise Denied
         if label is None:
             await self.admin("permissions.manage")
-            if await self.db.scalar(
+            if code in BUILT_IN_ROLES or await self.db.scalar(
                 select(members.c.user_id).where(members.c.role_id == key)
             ):
                 raise Conflict
@@ -151,6 +158,7 @@ class Management(Projects):
         await log(self.db, "roles.manage", self.actor, key)
 
     async def describe(self, key: UUID, description: str) -> None:
+        await self.admin("permissions.manage")
         stmt = (
             update(permissions)
             .where(permissions.c.id == key, permissions.c.scope == "project")
@@ -161,6 +169,7 @@ class Management(Projects):
         await log(self.db, "permissions.manage", self.actor, key)
 
     async def membership(self, project: UUID, user: UUID, role: UUID | None) -> None:
+        await self.admin("members.manage")
         await self.check_user(user)
         if not await self.db.scalar(
             select(projects.c.id).where(projects.c.id == project)

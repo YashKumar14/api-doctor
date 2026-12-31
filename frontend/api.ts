@@ -33,6 +33,7 @@ export const role = z.object({
   label: z.string(),
   scope: z.enum(['system', 'project']),
   permissions: rights.nullable(),
+  builtIn: z.boolean(),
 })
 export const permission = z.object({
   id,

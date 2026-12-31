@@ -18,3 +18,11 @@ Used GitHub compare and source reads, git diff --no-index and targeted review of
 Risks still requiring verification include concurrent revocation and cleanup, database trigger behavior, permission changes between admission and recording, multi-tab refresh, accessibility, per-process limits and the HTTP-only cookie exception. Account creation and reset hash while the serialized admin transaction is open. Measure contention before scaling. Offset-based lists can shift during edits. No unrestricted deployment approval. See [pending verification](04-test.md).
 
 Follow-up after hosted CI: added mocked transaction tests for committed replay denial, absolute expiry, digest-only replacement, inactive sessions and owner-only maintenance. These tests exercise service control flow. PostgreSQL locking and trigger behavior require the disposable suite.
+
+## Continued B3c review, 2026-12-31 IST
+
+Codex read draft PR 1 and compared the available temporary source snapshot with the GitHub tree at fa6e334 using git hash-object. The configured IDE checkout remained absent. Reviewed auth coverage in hosted run 52907852770. Management measured 44% and sessions 56% statement coverage before this follow-up.
+
+The existing HTTP guards protected management calls. Added explicit reserved permission checks before service-level operations and target lookups as defense in depth. The database already prohibited deleting default roles, but the UI offered deletion and unused default roles could surface a generic storage failure. Expose builtIn from the backend, hide the action and return 409 for protected project roles. Preserve project permission editing. Added tests for denied service entry, reserved grants, last-Admin protection, account revocation, concurrent credential changes and the role UI. Database behavior still requires the disposable suite.
+
+No office dependency installation, Docker, SonarQube, service startup or system changes. Local review used Python AST parsing, node --check and changed-file whitespace inspection. Hosted CI runs independently.

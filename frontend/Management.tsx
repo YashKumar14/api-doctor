@@ -257,16 +257,18 @@ export function Roles({ actor }: Props) {
                   >
                     {choices(r.permissions ?? [])}
                   </Form>
-                  <Button
-                    variant="danger"
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm('Delete the unused role ' + r.label + '?'))
-                        act({ path: 'roles/' + r.id, method: 'DELETE' })
-                    }}
-                  >
-                    Delete unused role
-                  </Button>
+                  {!r.builtIn && (
+                    <Button
+                      variant="danger"
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm('Delete the unused role ' + r.label + '?'))
+                          act({ path: 'roles/' + r.id, method: 'DELETE' })
+                      }}
+                    >
+                      Delete unused role
+                    </Button>
+                  )}
                 </>
               )}
             </details>

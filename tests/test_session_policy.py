@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
-from auth.security import Fault, Principal, digest
+from auth.security import Change, Fault, Login, Principal, digest
 from auth.sessions import Accounts, live
 from sqlalchemy.ext.asyncio import AsyncSession
 from storage.maintenance import cleanup
@@ -121,3 +121,29 @@ def test_cleanup_binds_only_locked_families_and_optional_cutoff(db):
     for call in db.scalars.await_args_list[2:4]:
         assert call.args[1] == {"ids": locked}
     assert db.scalars.await_args.args[1] == {"days": 90}
+
+
+def test_login_denied_if_password_reset_during_verification(db, accounts):
+    form = Login(username="Demo", password=secrets.token_urlsafe(24))
+    db.scalar.side_effect = ["previous", uuid4(), "replacement"]
+    accounts.security.matches = AsyncMock(return_value=True)
+    with pytest.raises(Fault) as caught:
+        asyncio.run(accounts.login(form))
+    assert caught.value.status == 401
+    accounts.security.throttle.assert_called_once_with("demo")
+    accounts.security.issue.assert_not_called()
+    db.execute.assert_awaited_once()
+    event = db.execute.await_args.args[0]
+    assert event.table is audit and event.compile().params["outcome"] == "denied"
+
+
+def test_concurrent_password_reset_cannot_be_overwritten(db, accounts):
+    principal = Principal(uuid4(), uuid4())
+    form = Change(current=secrets.token_urlsafe(24), password=secrets.token_urlsafe(24))
+    db.scalar.side_effect = ["demo", "previous", principal.user, "demo", "replacement"]
+    accounts.security.matches = AsyncMock(return_value=True)
+    accounts.security.hash = AsyncMock(return_value="new")
+    with pytest.raises(Fault) as caught:
+        asyncio.run(accounts.change(principal, form))
+    assert caught.value.status == 401
+    db.execute.assert_not_awaited()

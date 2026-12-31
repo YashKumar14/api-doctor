@@ -27,6 +27,7 @@ const tables: Record<string, unknown[]> = {
       id,
       label: 'Custom',
       code: 'custom',
+      builtIn: false,
       scope: 'project',
       permissions: ['project.read'],
     },
@@ -34,6 +35,7 @@ const tables: Record<string, unknown[]> = {
       id: '00000000-0000-0000-0000-00000000000a',
       label: 'Admin',
       code: 'admin',
+      builtIn: true,
       scope: 'system',
       permissions: null,
     },
@@ -53,10 +55,10 @@ const tables: Record<string, unknown[]> = {
     { id, action: 'login', outcome: 'success', created_at: '2026-12-31' },
   ],
 }
-function setup(View: typeof Users) {
+function setup(View: typeof Users, data = tables) {
   const mock = vi.fn(async (path: string, init: RequestInit) => {
     const table = path.split('?')[0].split('/').pop() ?? ''
-    if (init.method === 'GET') return Response.json(tables[table])
+    if (init.method === 'GET') return Response.json(data[table])
     return init.method === 'POST' && !path.endsWith('password')
       ? Response.json({ id })
       : new Response(null, { status: 204 })
@@ -84,10 +86,21 @@ test('project grants exclude reserved permissions', async () => {
   const sent = setup(Roles)
   await screen.findByText('Reserved global access')
   expect(screen.queryByText('users.manage')).toBeNull()
+  expect(screen.getByText('Delete unused role')).toBeTruthy()
   click('Save permissions')
   await sent('roles/' + id + '/permissions', 'PUT')
   click('Rename')
   await sent('roles/' + id, 'PATCH')
+})
+test('built-in project roles keep their edit controls without deletion', async () => {
+  setup(Roles, {
+    ...tables,
+    roles: [
+      { id, code: 'viewer', label: 'Viewer', builtIn: true, scope: 'project', permissions: [] },
+    ],
+  })
+  await screen.findByText('Save permissions')
+  expect(screen.queryByText('Delete unused role')).toBeNull()
 })
 test('manage accounts and toggle status', async () => {
   const sent = setup(Users)
