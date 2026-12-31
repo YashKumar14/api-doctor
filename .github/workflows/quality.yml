@@ -28,7 +28,7 @@ jobs:
           python -m pip install -c quality/python-constraints.txt -r requirements-dev.txt
           python -m pip check
           ruff check backend demo-api tests
-          python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py
+          python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py backend/correlation.py
           alembic -c backend/alembic.ini upgrade head --sql > /dev/null
           python -m pytest -q --cov=backend --cov=demo-api --cov-report=xml:coverage.xml --cov-report=term-missing
       - name: Frontend checks

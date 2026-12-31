@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from correlation import request_id
 from sqlalchemy import ColumnElement, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,7 +48,7 @@ async def event(db: AsyncSession, scope: Scope, action: str, subject: UUID) -> N
             action=action,
             subject_id=subject,
             outcome="success",
-            request_id=uuid4(),
+            request_id=request_id(),
         )
     )
 
@@ -144,7 +145,7 @@ class Projects:
                 actor_user_id=self.actor,
                 action="roles.manage",
                 outcome="success",
-                request_id=uuid4(),
+                request_id=request_id(),
                 subject_id=key,
             )
         )
@@ -194,7 +195,7 @@ class Projects:
                 actor_user_id=self.actor,
                 action="permissions.manage",
                 outcome="success",
-                request_id=uuid4(),
+                request_id=request_id(),
                 subject_id=role,
             )
         )

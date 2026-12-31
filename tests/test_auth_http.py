@@ -1,15 +1,18 @@
 """Exercise the real ASGI boundary without a database or network listener."""
 
+import json
+import logging
 import secrets
 from http.cookies import SimpleCookie
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import httpx
 import pytest
 from api import create_app
 from auth.security import COOKIE, COOKIE_PATH, Principal, invalid
-from auth.sessions import Accounts, Pair
+from auth.sessions import Accounts, Pair, log
+from correlation import current_id
 
 ORIGIN = "http://127.0.0.1:8000"
 
@@ -106,3 +109,53 @@ async def test_bearer_logout_when_cookie_absent(browser):
     service.security.decode.assert_called_once_with(bearer)
     service.logout.assert_awaited_once_with(principal)
     service.rotate.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_correlated_failure_is_sanitized(caplog):
+    app = create_app()
+    db = AsyncMock()
+    marker = "private-marker"
+
+    @app.get("/synthetic")
+    async def synthetic():
+        await log(db, "login", None)
+        raise RuntimeError(marker)
+
+    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url=ORIGIN
+    ) as client:
+        response = await client.get(
+            "/synthetic?value=" + marker, headers={"X-Request-ID": marker}
+        )
+    assert response.status_code == 500
+    identifier = response.headers["x-request-id"]
+    assert response.json()["requestId"] == identifier
+    assert marker not in response.text
+    assert current_id.get() is None
+    statement = db.execute.await_args.args[0]
+    assert str(statement.compile().params["request_id"]) == identifier
+    records = [r for r in caplog.records if r.name == "uvicorn.error"]
+    assert len(records) == 1
+    assert marker not in records[0].getMessage()
+    event = json.loads(records[0].getMessage())
+    assert event["requestId"] == identifier
+    assert event["status"] == 500 and event["durationMs"] >= 0
+
+
+@pytest.mark.anyio
+async def test_early_and_framework_errors_have_protected_problem_responses(browser):
+    client, _ = browser
+    rejected = await client.post("/api/v1/health", headers={"Origin": "null"})
+    missing = await client.get("/api/v1/absent")
+    method = await client.post("/api/v1/health", json={})
+    assert "GET" in method.headers["allow"]
+    identifiers = set()
+    for response, status in ((rejected, 403), (missing, 404), (method, 405)):
+        assert response.status_code == status
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["cache-control"] == "no-store"
+        assert response.headers["x-request-id"] == response.json()["requestId"]
+        identifiers.add(response.json()["requestId"])
+    assert len(identifiers) == 3

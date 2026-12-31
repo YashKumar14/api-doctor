@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from correlation import request_id
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from storage.database import Database
@@ -24,7 +25,7 @@ async def log(
             action=action,
             outcome=outcome,
             subject_id=subject,
-            request_id=uuid4(),
+            request_id=request_id(),
         )
     )
 
