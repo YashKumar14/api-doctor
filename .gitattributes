@@ -1,0 +1,2 @@
+# Preserve the approved prototype's byte fingerprint on Windows and Linux.
+docs/design/api-doctor-v10.html -text

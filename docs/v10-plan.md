@@ -1,6 +1,6 @@
 # AD-V10-PLAN-001 · V10 implementation sequence
 
-Planning snapshot, 2027-01-02 IST. The participant-approved [V10 interactive reference](design/api-doctor-v10.html.html) governs visual and interaction acceptance for every slice. The supplied file has a doubled suffix and is untracked. See [inspection evidence](../evidence/02-plan.md#ad-v10-plan-001) for its fingerprint. Preserve it unchanged and arrange reviewed availability before relying on it in another checkout. Use [requirements](requirements.md), [architecture](architecture.md), [auth](auth-design.md), [storage](database-design.md) and the [current API](api.md) for trust boundaries. Proposed routes and migrations below require review before implementation.
+Planning snapshot, 2027-01-02 IST. The participant-approved [V10 interactive reference](design/api-doctor-v10.html) governs visual and interaction acceptance for every slice. See [inspection evidence](../evidence/02-plan.md#ad-v10-plan-001) for its fingerprint. Preserve it byte-for-byte. Use synthetic data only and avoid external fetch controls. Use [requirements](requirements.md), [architecture](architecture.md), [auth](auth-design.md), [storage](database-design.md) and the [current API](api.md) for trust boundaries. Proposed routes and migrations below require review before implementation.
 
 ## Branch decision
 
