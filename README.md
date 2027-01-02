@@ -109,4 +109,6 @@ The HTTP cookie exception is local only. Cookies are not port-isolated. Do not r
 
 ### B3c release review
 
+Follow the [local Community Build review](docs/sonarqube-local.md) for resource checks, isolated Compose configuration, coverage mapping and comparison limits. The server is optional for running the app. Release acceptance requires verified analysis.
+
 See the [production audit](docs/production-readiness.md) and [verification commands](evidence/04-test.md). The API image and workers use the shared Linux Python constraints. The storage Compose overlay probes HTTP liveness on loopback. A healthy API does not authorize execution or replace worker verification. Keep this installation local and single-instance.

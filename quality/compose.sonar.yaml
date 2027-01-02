@@ -1,0 +1,23 @@
+name: api-doctor-sonar
+services:
+  sonar:
+    image: sonarqube:26.12.0.136340-community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - data:/opt/sonarqube/data
+      - extensions:/opt/sonarqube/extensions
+      - logs:/opt/sonarqube/logs
+    ulimits:
+      nofile: 131072
+      nproc: 8192
+  scanner:
+    profiles: [analysis]
+    image: sonarsource/sonar-scanner-cli:12.5.0.4351_8.5.0@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84
+    environment:
+      SONAR_HOST_URL: http://sonar:9000
+    working_dir: /usr/src
+volumes:
+  data:
+  extensions:
+  logs:
