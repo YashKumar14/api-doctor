@@ -1,4 +1,160 @@
-@import "tailwindcss";
-
-body { background: #f3f6f8; color: #122f39; }
-button:focus-visible { outline: 3px solid #007767; outline-offset: 4px; }
+@import 'tailwindcss';
+@theme {
+  --color-paper: #f2f6f7;
+  --color-ink: #122f39;
+  --color-muted: #49636d;
+  --color-accent: #006853;
+  --color-accent-soft: #def5eb;
+  --color-line: #ccdadd;
+  --color-danger: #9f2439;
+  --color-focus: #0284c7;
+  --radius-card: 1rem;
+  --radius-control: 0.55rem;
+  --spacing: 0.25rem;
+  --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+}
+body {
+  @apply bg-paper text-ink font-sans;
+}
+.shell {
+  @apply min-h-screen md:grid md:grid-cols-[15rem_1fr];
+}
+aside {
+  @apply bg-ink p-6 text-white flex flex-col gap-7;
+}
+.brand {
+  @apply flex items-center gap-3 font-bold text-xl;
+}
+.brand span {
+  @apply rounded-control text-white bg-accent grid place-items-center size-10;
+}
+nav {
+  @apply flex flex-wrap gap-1 md:flex-col;
+}
+nav a {
+  @apply px-3 py-2 rounded-control hover:underline;
+}
+nav a[aria-current] {
+  @apply bg-accent-soft text-accent font-semibold;
+}
+nav small {
+  @apply hidden md:block mt-5 px-3 mb-2 text-accent-soft uppercase tracking-wider text-xs;
+}
+.identity {
+  @apply mt-auto flex flex-wrap items-center justify-between gap-2 text-sm;
+  overflow-wrap: anywhere;
+}
+main {
+  @apply min-w-0 w-full max-w-5xl mx-auto py-8 px-5 md:p-12;
+}
+.login {
+  @apply max-w-xl pt-16 md:pt-28;
+}
+.login section {
+  @apply mt-8 p-7 md:p-10;
+}
+.login form {
+  @apply grid gap-5 mt-7;
+}
+.login h1 {
+  @apply mb-2;
+}
+h1 {
+  @apply text-3xl md:text-4xl font-semibold tracking-tight mt-2 mb-7;
+}
+h2 {
+  @apply text-xl font-semibold tracking-tight;
+}
+h3 {
+  @apply font-semibold mt-6 mb-3;
+}
+small,
+p {
+  @apply text-muted;
+}
+p {
+  @apply my-3;
+}
+small {
+  @apply text-sm font-normal;
+}
+.eyebrow {
+  @apply font-bold uppercase tracking-widest text-accent text-xs;
+}
+section {
+  @apply rounded-card bg-white border border-line p-5 md:p-7 my-5 shadow-sm;
+  overflow-wrap: anywhere;
+}
+form,
+.row {
+  @apply flex items-end flex-wrap gap-3 mt-4;
+}
+.row {
+  @apply items-center justify-between;
+}
+section > .row:first-child {
+  @apply mt-0;
+}
+label {
+  @apply flex flex-col gap-1.5 text-sm font-medium min-w-0 grow;
+}
+.selector {
+  @apply max-w-sm;
+}
+input:not([type='checkbox']),
+select {
+  @apply bg-white px-3 py-2.5 border border-line rounded-control text-base font-normal text-ink w-full min-w-0;
+}
+fieldset {
+  @apply w-full;
+}
+.options {
+  @apply grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2;
+}
+.options label {
+  @apply flex-row items-center;
+}
+.button {
+  @apply rounded-control font-semibold px-4 py-2.5 text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed hover:brightness-95;
+}
+.solid {
+  @apply bg-accent text-white;
+}
+.quiet {
+  @apply bg-paper text-ink;
+}
+.danger,
+[role='alert'] {
+  @apply text-danger bg-rose-50;
+}
+[role='alert'] {
+  @apply rounded-control px-3 py-2 text-sm w-full;
+}
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-focus;
+}
+details {
+  @apply border-t border-line py-4 mt-3;
+}
+summary {
+  @apply font-semibold cursor-pointer;
+}
+summary small {
+  @apply ml-2;
+}
+details > .button {
+  @apply mt-4;
+}
+.badge,
+.verb {
+  @apply bg-accent-soft text-accent text-sm px-3 py-1 rounded-control font-semibold;
+}
+.request {
+  @apply rounded-control bg-paper p-3 mb-2;
+}
+.request code {
+  @apply grow;
+}
+pre {
+  @apply rounded-control text-accent-soft bg-ink p-5 min-h-32 mb-2;
+}

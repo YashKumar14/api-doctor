@@ -2,7 +2,11 @@
 !backend/
 !demo-api/
 !frontend/
+!quality/python-constraints.txt
 **/__pycache__
 **/node_modules
 **/dist
 **/.env*
+**/test-results
+**/playwright-report
+**/.secrets

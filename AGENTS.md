@@ -48,9 +48,11 @@ Aim for production-quality, maintainable engineering within the scoped local MVP
 - Prefer focused, reviewable changes, clear naming, small cohesive modules, explicit interfaces and justified reuse (SOLID/DRY/KISS principles). Avoid speculative patterns, unnecessary microservices, generic frameworks or dependencies. Measure performance before optimizing; do not bypass correctness, security or approved milestone gates.
 
 ### Static analysis and SonarQube quality gates
+- Use the [Cloud OSS workflow](docs/sonarqube-cloud.md) for hosted analysis. Keep the optional local fallback separate. Reuse the same run's unit reports, pin reviewed action SHAs, use full scanner history and match the tested and analyzed head. Never expose SONAR_TOKEN to test commands, forks or Dependabot. Do not run untrusted code through pull_request_target.
+- Verify the actual main baseline, PR head, report imports, gate conditions, ignored conditions, analyzer warnings and overall versus new-code measures. A skipped scan, missing measure or ignored small-change condition cannot certify acceptance. Keep test and gate failures visible.
 - Adopt the Sonar way new-code quality baseline for both Python and TypeScript/React: zero new analyzer issues, review every new security hotspot, at least 80% new-code coverage and at most 3% duplicated lines on new code. These are quality targets, not measured results. Also review existing scaffold defects and test high-risk code irrespective of coverage percentages.
 - Keep cognitive complexity low: prefer small cohesive functions, meaningful names, explicit types, guard clauses and reusable logic; remove dead code, unused imports, duplicated branches and unnecessary nesting. Use documented, reasoned exceptions for justified analyzer false positives rather than blanket suppressions or excluding application code to inflate metrics.
-- Generate real coverage reports (Python pytest coverage XML and frontend Vitest LCOV) and use reproducible lint/typecheck/test/build checks. During Test/Review/Automate, configure SonarQube analysis for both codebases and a CI quality gate, subject to approved zero-cost tooling/hosting and access. Verify actual scanner results, review findings and resolve or document genuine exceptions before release. Never fabricate a passing gate or substitute lint results for a SonarQube scan. Do not install a scanner or server on the office laptop or incur costs without approval.
+- Generate real coverage reports (Python pytest coverage XML and frontend Vitest LCOV) and use reproducible lint/typecheck/test/build checks. Review findings and resolve or document genuine exceptions before release. Never fabricate a passing gate or substitute lint results for a SonarQube scan. Do not install a scanner or server on the office laptop or incur costs without approval.
 - Reference: https://docs.sonarsource.com/sonarqube-server/2025.3/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates
 
 ## Security requirements
@@ -64,3 +66,15 @@ Aim for production-quality, maintainable engineering within the scoped local MVP
 
 ## Definition of done
 Acceptance criteria and engineering quality standards met, relevant tests pass (or blockers explicitly reported), SonarQube quality gate verified when configured (otherwise explicitly pending; no claimed compliance), diff reviewed, docs/progress/evidence updated, no secrets or confidential material. All eight challenge stages must be documented based on actual work.
+
+## Mandatory production-readiness checklist for every milestone
+
+Before marking a milestone complete, record evidence against its exact commit for every item. Mark inapplicable items with reasons. Record severity, affected paths, corrective action, owner or follow-up, and verification for gaps. Separate source inspection, hosted checks and real deployment tests. A missing mandatory result blocks release.
+
+- [ ] Inventory operational settings, fail-fast bounds, safe templates and environment differences. Explain fixed protocol and security limits. Check tracked files, build context, artifacts and logs for secrets.
+- [ ] Trace each changed route through authorization, service, repository and typed response. Test malformed input, denial, cross-project access, session expiry, archive and concurrent writes. Preserve worker isolation and deny-by-default behavior.
+- [ ] Review schema constraints, indexes, plans, transaction duration, pool limits, pagination, retention and cancellation. Rehearse applicable migration, rollback and restore on disposable data.
+- [ ] Check safe Problem responses, correlation, structured logs and audit outcomes with synthetic markers. Inspect redaction on failure paths and verify that no credentials enter caches.
+- [ ] Verify reusable UI and hooks, scoped query keys, invalidation, no mutation replay, loading/empty/error handling, keyboard access, contrast and narrow layouts.
+- [ ] Review complexity, duplication, dependency locks, image provenance and CI permissions. Run lint, strict types, unit coverage, build, integration and browser tests. Record SonarQube new-code metrics and hotspot decisions against the targets above.
+- [ ] Exercise startup, health versus readiness, worker restart, shutdown under load and recovery. Document resource limits and deployment restrictions. Verify the exact PR head and mandatory gates before any authorized merge.

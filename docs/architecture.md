@@ -1,5 +1,7 @@
 # API Doctor architecture — approved
 
+**B3c implementation.** FastAPI controllers in backend/auth share live-session dependencies and transactional storage. The browser uses one TanStack Query client, Zod validation and memory-only bearer credentials. Project reads and management have separate guards. The API requires PostgreSQL and a signing secret. Only the verified sample reaches the worker.
+
 P1 design against the [approved requirements](requirements.md). One seeded sample project, administrator-created additional local projects and synthetic data; the original single-operator/single-project assumptions are superseded by the approved authentication/RBAC extension. The participant approved P1 for implementation on 2026-12-30 IST with the following B1 acceptance gates. The interfaces and tests below are planned, not implemented.
 
 ## Approval conditions
@@ -140,3 +142,24 @@ The participant approved the architecture; the B1 isolation and latency gates ab
 ## Frontend engineering standard
 
 During frontend integration after B1/B2 verification, migrate initial fetch/useEffect server state to TanStack Query, provide reusable data-driven components and semantic Tailwind/CSS design tokens, test accessible responsive layouts and UI states, and preserve the worker gate. Follow [AGENTS.md](../AGENTS.md) for the engineering quality criteria. This is a planned integration, not a dependency already installed.
+
+## B3c final review
+
+The authenticated persistence path supersedes the anonymous scaffold. The browser uses a single TanStack Query client, identity and actor/path keys, mutation invalidation and zero inactive query retention. Session events clear the client. Polling can lag authorization changes. The server checks live identity and current database grants independently. Execution rechecks results.read and run.execute after the worker probe. The PostgreSQL connection is released before IPC. Worker socket ownership, boot verification, fixture identity and global limits remain mandatory.
+
+Maintenance runs separately as the migration owner. The API never receives purge privileges. See [storage operations](storage.md#b3c-maintenance) and [security review](../evidence/05-review.md).
+
+## B3c configuration boundary
+
+[Settings](../backend/settings.py) validates the [documented numeric limits](../README.md#runtime-configuration) with the existing Pydantic dependency. Each process reads an explicit allowlist once. No dynamic reconfiguration, dotenv file parsing or settings endpoint. Only typed integers enter pool options. The API validates settings during startup and workers before accepting jobs. The standalone owner job separately validates optional retention. Migration DDL continues using its own existing connection policy.
+
+| Audit area | Decision |
+|---|---|
+| Token and session timing | Use the same access ceiling on issue and verification. A new family receives its configured absolute expiry once. The browser uses only the returned remaining lifetime to schedule rotation. |
+| Admission and deadlines | Lower-only limits for authentication and execution rates, worker jobs and API readiness. Keep the rolling window, two slots, two concurrent password hash operations, frame and body limits fixed. Keep the explicit verifier's boot probe timeout separate. |
+| Database | Bounded pool size, checkout, connection, statement and lock waits. Preserve zero overflow, hidden SQL parameters, UTC, fixed Unix socket, UID-derived peer roles and migration head check. |
+| Deployment | Compose forwards DB settings to the API and storage jobs, and only the execution deadline to workers. Keep the loopback port, Host and Origin policy, no proxy headers, in-process fixture registry, seccomp, socket modes, boot IDs and isolated networks fixed. |
+| Secrets | JWT bytes stay in the API-only Docker secret. No credentials in settings, Vite variables, browser storage or worker environments. The browser keeps its access token in memory and the refresh cookie remains HttpOnly. |
+| UI | Relative same-origin requests and UI polling intervals remain unchanged. No build-time configuration surface. Login and refresh inform the client of timing without exposing server settings. |
+
+The root example and Compose defaults are checked against the typed model in CI. Static YAML checks cannot prove effective Docker interpolation, secret mounts, peer grants, isolation or process startup. Verify those on the personal laptop before merge.

@@ -11,8 +11,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from .access import Conflict, Missing
 from .codec import Name, Strict, Value
-from .repositories import VERSIONS, Cases, Repository
-from .schema import analyses, results, revisions, runs, specs
+from .repositories import CASES, VERSIONS, Cases, Repository
+from .schema import analyses, cases, results, revisions, runs, specs
 
 HISTORY = VERSIONS.join(runs)
 Evidence = Value | dict[Name, Value] | list[Value]
@@ -201,6 +201,12 @@ class Runs(Repository):
         self, case: UUID, cursor: UUID | None = None
     ) -> tuple[list[Run], UUID | None]:
         await self.guard("results.read")
+        if not await self.db.scalar(
+            select(cases.c.id)
+            .select_from(CASES)
+            .where(cases.c.id == case, specs.c.project_id == self.scope.project)
+        ):
+            raise Missing
         stmt = self.query().where(revisions.c.case_id == case)
         if cursor:
             anchor = (

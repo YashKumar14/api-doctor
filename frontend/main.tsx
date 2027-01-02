@@ -1,5 +1,12 @@
-import {createRoot} from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { newClient } from './api'
 import App from './App'
 import './style.css'
 
-createRoot(document.getElementById('root')!).render(<App />)
+const client = newClient()
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={client}>
+    <App />
+  </QueryClientProvider>,
+)

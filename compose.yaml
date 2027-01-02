@@ -1,6 +1,8 @@
 x-worker: &worker
   build: {context: ., target: worker}
   network_mode: none
+  environment:
+    DOCTOR_EXECUTION_SECONDS: "${DOCTOR_EXECUTION_SECONDS-5}"
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   read_only: true
@@ -15,7 +17,7 @@ services:
     <<: *worker
     volumes: ["second:/slot"]
   api:
-    build: {context: ., target: api}
+    build: {context: ., target: persistent}
     depends_on: [first, second]
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["first:/a:ro", "second:/b:ro"]

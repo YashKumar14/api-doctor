@@ -59,13 +59,16 @@ async def integrity(database):
         "INSERT INTO runs(id,actor_user_id,revision_id,variant,elapsed_us,verdict,status,error_code) SELECT gen_random_uuid(),actor_user_id,id,'normal',1,'error',200,'timeout' FROM revisions",
         "DELETE FROM revisions",
         "UPDATE audit_logs SET outcome='failure'",
+        "DELETE FROM audit_logs",
+        "DELETE FROM refresh_tokens",
+        "DELETE FROM auth_sessions",
         "SELECT password_hash FROM users",
         "INSERT INTO test_cases VALUES(gen_random_uuid(),now(),gen_random_uuid())",
         "INSERT INTO role_permissions SELECT r.id,p.id,'project' FROM roles r,permissions p WHERE r.code='viewer' AND p.code='users.manage'",
         "INSERT INTO project_members SELECT p.id,u.id,r.id,'project' FROM projects p,users u,roles r WHERE r.code='admin'",
         "UPDATE projects SET slug='changed'",
     ):
-        with rejects(StorageFailure):
+        with rejects((StorageFailure,Conflict)):
             async with database.transaction() as db:
                 await db.execute(text(sql))
 
@@ -159,7 +162,7 @@ async def exercise(database, scope, other):
     spec = await storage.import_spec(raw, "application/json")
     async with database.transaction() as db:
         snapshots = await Specifications(db, scope).load(spec)
-    with rejects(StorageFailure):
+    with rejects((StorageFailure,Conflict)):
         async with database.transaction() as db:
             await Specifications(db, scope).save(list(snapshots.values()) * 2)
     async with database.transaction() as db:

@@ -1,4 +1,4 @@
-"""Optional deployment verifies storage before starting the memory-only B1 API."""
+"""Verify storage before starting the authenticated local API."""
 
 import asyncio
 

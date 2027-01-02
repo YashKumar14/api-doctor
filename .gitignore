@@ -8,3 +8,10 @@ dist/
 .env.*
 !.env.example
 pytest-cache-files-*/
+.secrets/
+frontend/test-results/
+frontend/playwright-report/
+
+coverage.xml
+frontend/coverage/
+.scannerwork/

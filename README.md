@@ -1,6 +1,6 @@
 # API Doctor
 
-B1 local scaffold for one synthetic GET /items/1. Send starts locked. Windows Docker Desktop verification passed on 2026-12-31. Verify each new stack before use. The default stack has no database, live AI or public hosting. HTTP runs remain in memory until B3c authorization is verified. See [B3b storage](#b3b-storage) for the separate PostgreSQL workflow.
+Local authenticated workspace for synthetic API checks. PostgreSQL, a signing key and verified workers are required for Send. See the [HTTP contract](docs/api.md). No live AI or public hosting.
 
 ## Local development
 
@@ -17,39 +17,44 @@ npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run build
 ~~~
 
-For a locked preview, serve the built UI and API together from the frontend directory. Rebuild after UI edits.
-
-~~~powershell
-Push-Location frontend
-..\.venv\Scripts\python -m uvicorn api:app --app-dir ../backend --host 127.0.0.1 --port 8000 --no-access-log
-Pop-Location
-~~~
-
-Open http://127.0.0.1:8000 and stop with Ctrl+C. The lint script typechecks TypeScript. Tests substitute the worker connection and do not certify isolation.
-
-## Windows isolation and smoke test
-
-Stop the preview. Use Docker Desktop for Windows in Linux container mode, the local desktop-linux context without DOCKER_HOST, and PowerShell 7. Run only against this disposable demo. The verifier deliberately kills and starts both project workers in sequence.
-
-~~~powershell
-docker compose config
-docker compose up --build -d
-.\verify.ps1
-~~~
-
-The verifier first confirms a locked POST returns 503. It then checks both socket owners and modes (UID 10001, 0600), network mode, worker probes for denied IPv4/IPv6 creation and fresh boot IDs after recovery. It enables the current pair in API temporary storage and submits one seeded request. Expect status 200 and body {"id":1,"quantity":2}. Reload the page and select Send to repeat. An unchecked response has no assertions. **Latency measures local synthetic fixture execution plus IPC**, excluding browser round trips and external network latency.
-
-If verification fails, leave Send locked. Inspect with docker compose logs first second api and repeat verification after resolving the cause or restarting workers. No TCP fallback. Stop with docker compose down. See [build evidence](evidence/03-build.md) for checks actually run.
+The lint script checks TypeScript. For host coverage, Docker integration and browser commands see [B3c verification](evidence/03-build.md#b3c-verification). Use the stack below to run the UI.
 
 ## Offline contract parser (B2)
 
-With `backend` on the Python import path, call `contracts.parse_contract(raw_bytes, media_type)` with UTF-8 `application/json` or `application/yaml`. The caller must bound any upload before buffering it. The function returns a tuple only after validating the entire document or raises `ContractError`. Treat pointer segments as untrusted data. No upload endpoint, persistence or dispatch is wired in.
+With `backend` on the Python import path, call `contracts.parse_contract(raw_bytes, media_type)` with UTF-8 `application/json` or `application/yaml`. The caller must bound any upload before buffering it. The function returns a tuple only after validating the entire document or raises `ContractError`. Treat pointer segments as untrusted data. The scoped specs route uses this parser. Upload cannot authorize execution.
 
 The supported subset uses literal GET/POST paths, optional POST JSON bodies, exact response statuses, objects, required properties, arrays, scalar enums and inclusive numeric bounds. Quote YAML strings that resemble numbers or booleans. Only GET /items/1 maps to the fixture. This identity does not unlock Send.
 
 Limits are 1 MiB, 32 nested containers, 32 schema levels including reference hops and 10,000 expanded schema nodes. Each definition and each operation schema is a root. Each reference counts the target subtree again. Server URLs, examples, descriptions and extensions are discarded.
 
 After the Python setup above, the focused PowerShell command is `.venv\Scripts\python -m pytest -q tests/test_contracts.py`. Docker is unnecessary for this suite.
+
+## Runtime configuration
+
+Defaults require no .env file. The JWT signing file is still mandatory. For optional overrides, copy [.env.example](.env.example) to an untracked .env in the repository root if one does not already exist. Docker Compose reads the root file and shell variables take precedence. Host Python processes read their environment directly. No dotenv loader, frontend environment file or VITE_ setting is required.
+
+Use positive, unpadded ASCII decimal integers. Empty, malformed and out-of-range values for declared numeric settings stop startup. Use the exact variable names below. Compose only forwards the listed names to the relevant services. Unrecognized names have no effect. Keep the per-account rate at most the instance rate and lock timeout strictly below statement timeout.
+
+| Variable | Default | Allowed | Effect |
+|---|---:|---:|---|
+| DOCTOR_ACCESS_SECONDS | 900 | 60–900 | Access JWT lifetime and maximum accepted exp minus iat |
+| DOCTOR_SESSION_SECONDS | 604800 | 3600–604800 | Absolute lifetime of newly created session families |
+| DOCTOR_AUTH_PER_ACCOUNT | 6 | 1–6 | Login and password checks per account per rolling minute |
+| DOCTOR_AUTH_PER_INSTANCE | 30 | 1–30 | Same checks across the API process per rolling minute |
+| DOCTOR_RUNS_PER_MINUTE | 30 | 1–30 | Execution starts across projects per rolling minute |
+| DOCTOR_EXECUTION_SECONDS | 5 | 1–5 | API dispatch and worker job deadlines |
+| DOCTOR_PROBE_MS | 1000 | 100–1000 | Readiness probe deadline |
+| DOCTOR_DB_POOL_SIZE | 4 | 1–4 | Per-process SQLAlchemy connections, zero overflow |
+| DOCTOR_DB_POOL_WAIT_SECONDS | 5 | 1–5 | Pool checkout deadline |
+| DOCTOR_DB_CONNECT_SECONDS | 5 | 2–5 | PostgreSQL connection deadline |
+| DOCTOR_DB_STATEMENT_MS | 5000 | 1000–5000 | Statement timeout for pooled connections |
+| DOCTOR_DB_LOCK_MS | 3000 | 250–3000 | Lock wait timeout for pooled connections |
+
+DOCTOR_KEY_FILE is a host path only. Use the private file setup below. Compose mounts the file at /run/secrets/jwt in the API only. Its fallback path is ./.secrets/jwt. Never put key bytes, tokens, passwords or database credentials in environment files. Audit deletion requires an explicit [owner maintenance command](docs/storage.md#b3c-maintenance) and is deliberately absent from the template.
+
+Run `docker @stack config --quiet` after setting the stack variables on a personal laptop. This checks Compose syntax only. Recreate affected services using `docker @stack up -d --build --force-recreate first second api` after the database is ready and rerun `.\verify.ps1`. Restarting alone does not apply changed Compose variables. Do not edit a running instance to unlock Send.
+
+A shorter access limit rejects older tokens issued for longer durations. Sign in again if needed. Existing session rows retain their original absolute deadline. Rotation never extends it. Rate counters are per process and reset on restart. Use defaults for the standard disposable verification suite, which exercises the default limits.
 
 ## Docker transport
 
@@ -60,7 +65,7 @@ The API uses a dedicated bridge because Docker Desktop suppressed port publicati
 [Implementation and recovery notes](docs/storage.md) cover the database boundary and limitations. Use PowerShell 7 at the repository root, Docker Desktop with Linux containers and the local desktop-linux context. Install development dependencies as above. To run the scoped checks:
 
 ~~~powershell
-.venv\Scripts\python -m mypy --platform linux --strict --follow-imports=silent backend/storage
+.venv\Scripts\python -m mypy --platform linux --strict --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py
 .venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql
 .\tests\storage\verify.ps1
 ~~~
@@ -72,6 +77,12 @@ The verifier creates a uniquely named **disposable** stack with no published por
 This is a separate operator workflow. Do not run the synthetic test bootstrap on this stack. Choose your own first Admin username and password at the interactive prompts. There is no default account. Use a dedicated trusted Docker installation.
 
 ~~~powershell
+$privateDir = Join-Path $env:LOCALAPPDATA "API-Doctor"
+New-Item -ItemType Directory -Force $privateDir | Out-Null
+$env:DOCTOR_KEY_FILE = Join-Path $privateDir "jwt"
+$key = [IO.File]::Open($env:DOCTOR_KEY_FILE, "CreateNew", "Write")
+try { $key.Write([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) } finally { $key.Dispose() }
+
 $stack = @('compose','-f','compose.yaml','-f','compose.storage.yaml')
 docker @stack up -d --build --wait postgres
 docker @stack run --rm --build migrate
@@ -79,11 +90,25 @@ docker @stack run --rm --build bootstrap
 docker @stack run --rm --build store
 ~~~
 
-Stop on any failed command. The migration runs once per schema upgrade. Bootstrap only initializes an empty account store. A second invocation leaves credentials and history unchanged. For subsequent starts, start PostgreSQL and run the store check. To exercise the optional startup check in the API image, run:
+Stop on any failed command. The migration runs once per schema upgrade. Bootstrap only initializes an empty account store. A second invocation leaves credentials and history unchanged. For subsequent starts, start PostgreSQL and run the store check. Generate the key only once. In a new terminal restore the privateDir, DOCTOR_KEY_FILE and stack variables before running Compose. Protect the binary file like a password. Prefer a private folder outside synchronized workspaces and set DOCTOR_KEY_FILE to that absolute file path for Compose. Never commit or upload it. Back up existing databases before migrating.
 
 ~~~powershell
 docker @stack up -d --build api
 .\verify.ps1
 ~~~
 
-Replacing the API container loses B1 in-memory runs. Run verification after starting the stack and whenever workers change. Even with the storage overlay the HTTP routes still use B1 memory only. Database-backed routes and login remain unavailable. Stop this stack with docker @stack down without the volumes option.
+Use the default Compose project for these commands. The verifier restarts both workers deliberately, verifies denied IP sockets, IPC permissions and new boot IDs, then unlocks the current pair. Repeat after worker changes. Open http://127.0.0.1:8000 and sign in. Send runs the seeded GET /items/1 and saves its result. Latency includes local fixture execution and IPC. Use Users to create an account, then Projects to assign a role. Admin is global. Disable accounts or archive projects to retain history. Stop with docker @stack down and preserve the volumes.
+
+## B3c review and operations
+
+Review the [permission matrix](docs/auth-design.md#roles-and-permission-model--revised-with-participant-approval), [maintenance policy](docs/storage.md#b3c-maintenance) and [verification checklist](evidence/04-test.md). Use migration head 0003 with this build. Back up before upgrading. Keep Send locked until the existing worker verification succeeds.
+
+This build supports one local API process on a trusted loopback host. By default, login and own-password verification share six attempts per account and 30 total per rolling minute, with two concurrent hash operations per process. The separate execution pool admits 30 starts per minute and two concurrent jobs. Neither counter survives restart or coordinates replicas. Refresh and management calls have no equivalent distributed abuse protection. Do not scale out without shared admission, rate limits, trusted proxy rules and a reviewed worker allocation design.
+
+The HTTP cookie exception is local only. Cookies are not port-isolated. Do not run this application alongside untrusted services sharing the hostname. A future deployment requires HTTPS throughout the browser session, Secure on refresh cookie creation and clearing, HttpOnly, SameSite Strict, host-only scope, exact HTTPS Origin and Host validation, protected key storage and an independent deployment review. A TLS proxy alone does not change these application settings. No public deployment is configured.
+
+### B3c release review
+
+Use the [SonarQube Cloud OSS guide](docs/sonarqube-cloud.md) for GitHub Actions setup, baseline and gate verification. The [local Community Build review](docs/sonarqube-local.md) is an optional fallback. Neither scanner is required to run the app. Release acceptance requires verified analysis.
+
+See the [production audit](docs/production-readiness.md) and [verification commands](evidence/04-test.md). The API image and workers use the shared Linux Python constraints. The storage Compose overlay probes HTTP liveness on loopback. A healthy API does not authorize execution or replace worker verification. Keep this installation local and single-instance.

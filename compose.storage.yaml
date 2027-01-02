@@ -1,6 +1,14 @@
+x-db-settings: &db-settings
+  DOCTOR_DB_POOL_SIZE: "${DOCTOR_DB_POOL_SIZE-4}"
+  DOCTOR_DB_POOL_WAIT_SECONDS: "${DOCTOR_DB_POOL_WAIT_SECONDS-5}"
+  DOCTOR_DB_CONNECT_SECONDS: "${DOCTOR_DB_CONNECT_SECONDS-5}"
+  DOCTOR_DB_STATEMENT_MS: "${DOCTOR_DB_STATEMENT_MS-5000}"
+  DOCTOR_DB_LOCK_MS: "${DOCTOR_DB_LOCK_MS-3000}"
+
 x-job: &job
   build: {context: ., target: storage}
   network_mode: none
+  environment: *db-settings
   user: "10001:10001"
   volumes: ["pgsocket:/var/run/postgresql:ro"]
   read_only: true
@@ -38,6 +46,29 @@ services:
   api:
     build: {target: persistent}
     volumes: ["pgsocket:/var/run/postgresql:ro"]
+    secrets: [jwt]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client, sys; c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=2); c.request('GET', '/api/v1/health'); sys.exit(c.getresponse().status != 200)"]
+      interval: 15s
+      timeout: 4s
+      start_period: 5s
+      retries: 3
+    environment:
+      <<: *db-settings
+      DOCTOR_ACCESS_SECONDS: "${DOCTOR_ACCESS_SECONDS-900}"
+      DOCTOR_SESSION_SECONDS: "${DOCTOR_SESSION_SECONDS-604800}"
+      DOCTOR_AUTH_PER_ACCOUNT: "${DOCTOR_AUTH_PER_ACCOUNT-6}"
+      DOCTOR_AUTH_PER_INSTANCE: "${DOCTOR_AUTH_PER_INSTANCE-30}"
+      DOCTOR_RUNS_PER_MINUTE: "${DOCTOR_RUNS_PER_MINUTE-30}"
+      DOCTOR_EXECUTION_SECONDS: "${DOCTOR_EXECUTION_SECONDS-5}"
+      DOCTOR_PROBE_MS: "${DOCTOR_PROBE_MS-1000}"
+    depends_on:
+      postgres: {condition: service_healthy}
+      first: {condition: service_started}
+      second: {condition: service_started}
+secrets:
+  jwt:
+    file: ${DOCTOR_KEY_FILE:-./.secrets/jwt}
 volumes:
   pgdata:
   pgsocket:
