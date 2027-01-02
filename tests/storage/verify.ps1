@@ -44,6 +44,20 @@ Invoke-TestStack up -d --wait postgres
 Invoke-TestStack run --rm store
 Test-DatabaseValue 'SELECT count(*) FROM runs' '53'
 Test-DatabaseValue 'SELECT count(*) FROM analyses' '1'
+# Observe the bounded page queries on synthetic rows. Plans vary with statistics.
+$plans = @'
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM audit_logs
+ORDER BY created_at DESC, id DESC LIMIT 50;
+EXPLAIN (ANALYZE, BUFFERS) SELECT r.id, r.created_at
+FROM specifications s JOIN operations o ON o.specification_id = s.id
+JOIN test_cases c ON c.operation_id = o.id
+JOIN revisions v ON v.case_id = c.id JOIN runs r ON r.revision_id = v.id
+WHERE s.project_id = (SELECT id FROM projects WHERE slug = 'local')
+AND c.id = (SELECT case_id FROM revisions JOIN runs ON runs.revision_id = revisions.id
+            GROUP BY case_id ORDER BY count(*) DESC LIMIT 1)
+ORDER BY r.created_at DESC, r.id DESC LIMIT 51;
+'@
+Invoke-TestStack exec -T postgres psql -X -v ON_ERROR_STOP=1 -d doctor -c $plans
 Invoke-TestStack exec -T postgres sh -ec 'umask 077; pg_dump -Fc -f /tmp/fixture.dump doctor; createdb -O doctor_owner restored; pg_restore -e -d restored /tmp/fixture.dump'
 Invoke-TestStack run --rm migrate alembic downgrade base
 Test-EmptySchema
@@ -75,6 +89,13 @@ foreach ($slot in 'first','second') {
     if (!$recovered) { throw "No verified recovery for $slot" }
     $initial = $current
 }
+$api = Invoke-TestStack ps -q api
+Invoke-TestStack stop -t 15 api
+$exitCode = docker inspect --format '{{.State.ExitCode}}' $api
+if ($LASTEXITCODE -or $exitCode -ne '0') { throw "Unexpected API exit: $exitCode" }
+Invoke-TestStack up -d --wait api
+Invoke-TestStack exec -T api python -c 'import asyncio, execution; assert not asyncio.run(execution.ready())'
+Write-Output 'API stopped cleanly and restarted locked'
 Invoke-TestStack down -v
 Write-Output 'Storage and authentication lifecycle checks passed'
 } finally {
