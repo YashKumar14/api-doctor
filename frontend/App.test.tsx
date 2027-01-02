@@ -84,6 +84,28 @@ test.each([false, true])(
     expect(screen.queryByRole('link', { name: 'Users' })).toBeNull()
   },
 )
+test('project denial hides the lab until an explicit retry succeeds', async () => {
+  const { mock } = setup(true)
+  const original = mock.getMockImplementation()!
+  let deny!: (response: Response) => void
+  const pending = new Promise<Response>((resolve) => {
+    deny = resolve
+  })
+  mock.mockImplementation((path, init) =>
+    path.endsWith('/projects?offset=0') ? pending : original(path, init),
+  )
+  await screen.findByText('Loading…')
+  expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+  deny(new Response('private-marker', { status: 403 }))
+  await screen.findByText(/Access denied/)
+  expect(screen.queryByText(/private-marker/)).toBeNull()
+  expect(mock.mock.calls.some(([path]) => path.endsWith('/ready'))).toBe(false)
+  mock.mockImplementation(original)
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  await screen.findByRole('button', { name: 'Send' })
+  expect(screen.queryByText(/Access denied/)).toBeNull()
+})
+
 test('protected navigation and logout clear data', async () => {
   const { client } = setup(false, true, true)
   fireEvent.change(await screen.findByLabelText('Username'), {
