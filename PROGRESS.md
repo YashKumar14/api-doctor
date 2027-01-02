@@ -9,6 +9,7 @@ Last updated: 2027-01-02 (IST date). Target submission: 2027-01-23.
 - [x] Shared project instructions, goals, plan, requirements draft and evidence index initialized in this change.
 
 ## Current stage: Build
+- [ ] AD-B3C-VER-002 — [Personal verification](evidence/04-test.md#ad-b3c-ver-002) on f3cf9b4 plus local test changes passed backend, storage, frontend, Chrome and worker checks. [Review](evidence/05-review.md#ad-b3c-ver-002) records the unchanged V10 reference, unresolved risks and pending participant acceptance, SonarQube and final commit verification. Keep PR #1 draft and V10.1 on hold.
 - [x] AD-V10-PLAN-001 — [V10 gap analysis and phased plan](docs/v10-plan.md), [static evidence](evidence/02-plan.md#ad-v10-plan-001). Planning only. Keep B3c acceptance first. V10.1 extends the existing Query integration after verified B3c integration. B4 remains separate.
 - [x] U1 — Reviewed MVP stories, risks, acceptance checks and proposed defaults. See [Understand evidence](evidence/01-understand.md).
 - [x] U2 — Participant approved all six MVP defaults. See [approved requirements](docs/requirements.md) and [approval evidence](evidence/01-understand.md).

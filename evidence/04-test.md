@@ -129,3 +129,67 @@ docker compose -f compose.yaml -f compose.storage.yaml -f tests/storage/compose.
 After bootstrap in a disposable stack, check API health before worker verification and confirm Send remains blocked. Run the normal verifier. Use synthetic data to verify audit correlation, two simultaneous refreshes, lock contention during password reset, marker-free container logs, keyboard and narrow layout, audit paging and shutdown during an in-flight request. Confirm recovery, no mutation replay and fresh boot checks. Record observed results separately. Never copy raw logs containing secrets. These container, browser, real database and Sonar checks remain pending.
 
 Hosted Linux results for AD-B3C-AUD-001 follow the commands in .github/workflows/quality.yml. [Baseline 3d12e07](https://github.com/YashKumar14/api-doctor/actions/runs/52955434819) passed 162 pytest and 12 Vitest. [cb847af](https://github.com/YashKumar14/api-doctor/actions/runs/52963934462) passed 162 and 14. [7d75966](https://github.com/YashKumar14/api-doctor/actions/runs/52964158714) failed Ruff BLE001 before Python tests. The frontend still passed 14. [847c34b](https://github.com/YashKumar14/api-doctor/actions/runs/52964381701) passed Ruff, strict mypy on 23 files, offline Alembic SQL, 164 pytest with one Starlette warning, ESLint, TypeScript, 14 Vitest and Vite build. Python statements 1371/1905 (72%), UI statements 85.23%, branches 75.10%, lines 87.45%. These are unit totals. Check PR 1 for the final documentation and container revision.
+
+## AD-B3C-VER-002
+
+2027-01-02 IST · Codex IDE session, exact model unknown. Personal Windows laptop authorized by participant. Base f3cf9b44b2ced77a967f318adf7d0c4de2d61acb, plus local changes listed in [review](05-review.md#ad-b3c-ver-002). Application source unchanged. [Hosted quality](https://github.com/YashKumar14/api-doctor/actions/runs/53279475639) succeeded on the base only. PR #1 open, draft and unmerged when checked. GitHub connector fetch_pr and fetch_commit_workflow_runs, git status -sb -uall, git branch -avv, git rev-parse HEAD and git ls-remote --heads origin main feature/b3c-auth-rbac feature/b4-diagnosis confirmed tips matched. No pull needed. Main 42b8d9b and B4 a0b394b preserved.
+
+### Commands and results
+
+Reused local checkout, .venv and node_modules. No clean install. PowerShell 7.6.11, Python 3.13.17, Node 24.6.0, npm 11.5.1, Docker Desktop Engine 29.10.2, Compose 5.8.1. Docker was stopped. Ran docker desktop start. Windows sandbox denied Docker pipe access, pytest temporary files (153 passed, 11 setup errors) and esbuild spawn. Authorized reruns succeeded. Commands below omit output redirection to ignored logs.
+
+~~~powershell
+docker version --format '{{.Server.Version}}'
+docker compose version
+docker compose config -q
+docker compose -f compose.yaml -f compose.storage.yaml config -q
+.venv\Scripts\python -m pip check
+.venv\Scripts\ruff check backend demo-api tests
+.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py backend/correlation.py
+.venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql | Out-Null
+pwsh -NoProfile -File .\tests\storage\verify.ps1
+$env:COVERAGE_FILE='.venv/.coverage'
+.venv\Scripts\python -m pytest -q --cov=backend --cov=demo-api --cov-report=term-missing
+.venv\Scripts\python -m coverage combine --append --keep .venv/pgcov
+.venv\Scripts\python -m coverage xml -o .venv/coverage.xml
+.venv\Scripts\python -m coverage report
+node quality/node_modules/eslint/bin/eslint.js --config quality/eslint.config.mjs "frontend/*.{ts,tsx}"
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportsDirectory=node_modules/.coverage
+npm.cmd --prefix frontend run build
+node --check frontend/browser.mjs
+npm.cmd --prefix frontend run browser
+~~~
+
+- pip check, Ruff, strict mypy (23 files), offline migration SQL and pytest passed. 164 passed, Starlette TestClient deprecation warning. Host 1371/1905 statements. Disposable storage and auth suites each passed one integration test. Alembic check reported no drift. Upgrade, concurrent bootstrap, Unix peer access, maintenance, restart, pg_dump/restore with 53 runs, downgrade to empty, re-upgrade, worker recovery and project teardown passed. Both pgcov files had fresh timestamps before combine. XML 1664/1905 (87.35%), worker process uninstrumented.
+- Tests cover JWT lifetime and invalid claims, refresh race/replay, password reset contention, revocation, denial across projects and management roles, archive and audit paging. Expiry used controlled tests, no full session wait. See tests/test_auth.py, test_session_policy.py, test_b1.py, test_settings.py and tests/storage/authentication.py.
+- ESLint, TypeScript and production build passed with nonfatal dependency directive/annotation warnings. Vitest initially 14 passed, then 15 after the new pending/403/retry test. Final statements 86.24%, branches 76.32%, functions 79.81%, lines 240/271 (88.56%). XML filenames include backend/ and LCOV uses frontend-relative names. Verify scanner resolution before relying on imported coverage.
+- Expanded Playwright workflow passed once in Chrome (53 s). Disposable app verified locked Send, worker restart, saved response and invalidation before reload, persistent history, custom role and project creation, project switching without old history, account creation, Viewer assignment and denial, 375px width, password change, sign-in with replacement and logout. Session failure/no replay, short refresh schedule and query clearing also covered in Vitest. Browser run preceded the last test-only Vitest addition.
+- SonarQube **unavailable**. Get-Command sonar-scanner found no scanner, docker image ls showed no Sonar image and curl.exe -sS --max-time 3 http://localhost:9000/api/system/status could not connect. No approved running server, credentials or verified main baseline identified. No trial or installation. Gate, new issues, hotspot dispositions, new-code coverage and duplication unknown. Overall coverage cannot establish the gate.
+
+### Retained acceptance stack
+
+After Docker startup the old API and PostgreSQL showed exit 255. Cause unconfirmed. Existing private key reused. No migration, restore, credential reset or downgrade on retained data. PostgreSQL recovered and store verified the restricted peer and seed. Recreated API and workers after the disposable browser stack exited.
+
+~~~powershell
+$env:DOCTOR_KEY_FILE=Join-Path $env:LOCALAPPDATA 'API-Doctor/jwt'
+$stack=@('compose','-f','compose.yaml','-f','compose.storage.yaml')
+docker @stack config --quiet
+docker @stack up -d --wait postgres
+docker @stack run --rm store
+docker @stack up -d --build --force-recreate --no-deps --wait first second api
+docker @stack ps
+pwsh -NoProfile -File .\verify.ps1
+$base='http://127.0.0.1:8000'; foreach($path in '/','/api/v1/health','/api/v1/projects'){curl.exe -sS -o NUL -w "$path %{http_code}\n" "$base$path"}; curl.exe -sS -o NUL -w "Host %{http_code}\n" -H 'Host: example.invalid' "$base/api/v1/health"; curl.exe -sS -o NUL -w "Origin %{http_code}\n" -H 'Origin: http://example.invalid' -H 'Content-Type: application/json' -d '{}' "$base/api/v1/auth/refresh";
+docker @stack run --rm --no-deps -T -e DOCTOR_ACCESS_SECONDS=9999 api
+~~~
+
+API and DB healthy. Workers restarted with 0600 sockets, networking disabled and IP sockets denied. Gate verified. Only 127.0.0.1:8000 published. HTTP results in order 200, 200, 401, 403, 403. Invalid setting exited 1 twice with Out of range: DOCTOR_ACCESS_SECONDS. Initial probe expected different wording. Sampled docker @stack logs --since 10m --no-color and frontend/dist/assets/* contained neither base64 nor URL-safe signing key marker. Logs included request correlation. Both workers passed an environment-name check for absent JWT and KEY_FILE names.
+
+### Participant acceptance pending
+
+- [ ] Open http://127.0.0.1:8000/ and http://127.0.0.1:8000/api/v1/health. Use the existing private account and synthetic data only.
+- [ ] Verify keyboard navigation, focus, zoom, long names, screen reader feedback and narrow layout. Check loading, denied, error and retry messages.
+- [ ] Confirm one Send in Local demo, unchecked result, reload history, switch projects, verify isolation and return. Check archive and restore with disposable data.
+- [ ] As Admin inspect users, roles, assignments and audit attribution. As a test Viewer confirm management and Send denied. Exercise password change on a disposable account, logout and session expiry.
+- [ ] Record acceptance and unresolved issues. Repeat required hosted, local and Sonar checks on the participant-approved final commit before merge.
