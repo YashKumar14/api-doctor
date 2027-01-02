@@ -73,3 +73,11 @@ Use http://127.0.0.1:8000/ with private accounts and disposable fixtures. Confir
 - [ ] Developer and Tester each see only assigned projects. Check one permitted sample execution and reload history. Verify management denial and default Developer-only import versus Tester denial through supported APIs.
 - [ ] Viewer sees authorized history but cannot Send or administer. Verify a custom role loses access after revocation, including cached views and a project switch.
 - [ ] All roles check password change, expiry and logout, keyboard focus and narrow layouts. Record approval separately. Do not merge or start the shell branch until outstanding gates pass.
+
+## AD-B3C-SONAR-CLOUD-002
+
+2027-01-02 IST · Codex IDE, model unknown. Base 0d0bb1a. [Test results](04-test.md#ad-b3c-sonar-cloud-002). No Cloud analyzer findings available to classify.
+
+- High, release hold. Verify main scope, current PR revision, Cloud binding, actual gate, hotspot decisions, imported measures and missing conditions before release. Participant approval required for any bootstrap or push.
+- Medium, quality/prepare-sonar.ps1. CI-style pytest-cov emitted two roots and stripped paths. The old local-only mapping rejected these files. Added unique tracked-path resolution and negative checks. Linux artifact import remains unverified.
+- Workflow review. Same-repository owner PRs and main pushes only. Secret scoped to the official scan step, no PR-target execution or write permissions. Review branch write access. Testing the explicit head aligns reports with Sonar and leaves latest-main integration verification separate. Local fallback retained. No application code or prototype changes.

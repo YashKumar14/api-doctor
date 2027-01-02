@@ -232,3 +232,21 @@ pwsh -NoProfile -File quality/prepare-sonar.ps1
 - ESLint, TypeScript, Vitest 15/15 and Vite build passed with existing dependency warnings. LCOV and V8 summary showed 240/271 lines (88.56%), 257/298 statements (86.24%), 187/245 branches (76.32%) and 87/109 functions (79.81%).
 - Mapped 32 XML and four LCOV files to tracked paths. PowerShell compared XML packages and LCOV after reversing only the source prefix. All counters unchanged. An independent Python check intersected git diff --unified=0 main...HEAD added line ranges with XML line hits and LCOV DA records. Among instrumented changed lines only, Python 758/803 and frontend 239/270 had hits. Changed migrations 0002.py, 0003.py and frontend/main.tsx have no line records. Do not use this partial line count for Sonar new-code acceptance.
 - Inline Node Playwright with local Chrome, isolated signed-out session, no credentials. At 320, 375, 768 and 1280 px by 720, document width equaled viewport width and both inputs had labels. Three Tab presses at 1280 focused username, password and submit with solid outlines. Full authenticated browser suite remains VER-002 evidence. No repeat against occupied port 8000. curl.exe -fsS http://127.0.0.1:8000/api/v1/health returned ok true. Both workers stayed up and API and database remained healthy.
+
+## AD-B3C-SONAR-CLOUD-002
+
+2027-01-02 IST · Codex IDE, model unknown. Local checks on 0d0bb1a plus proposed workflow, mapping and documentation changes. See [automation record](08-automate.md#ad-b3c-sonar-cloud-002).
+
+~~~powershell
+$env:COVERAGE_FILE='.venv/cloud-check/.coverage'; .venv\Scripts\python -m pytest -q --basetemp=".venv/cloud-check/pytest-$([guid]::NewGuid())" --cov=backend --cov=demo-api --cov-report=xml:.venv/cloud-check/coverage.xml --cov-report=term-missing
+$env:COVERAGE_FILE='.venv/cloud-check/.coverage'; .venv\Scripts\python -m pytest -q tests/test_auth.py tests/test_auth_http.py tests/test_management_policy.py tests/test_session_policy.py tests/test_contracts.py --cov=backend --cov=demo-api --cov-report=xml:.venv/cloud-check/coverage.xml
+pwsh -NoProfile -File quality/test-prepare-sonar.ps1
+./quality/prepare-sonar.ps1 -InputRoot .venv/cloud-check -OutputRoot .venv/cloud-check/out
+./quality/prepare-sonar.ps1
+.venv\Scripts\python .venv/cloud-check/verify.py
+git diff --check
+~~~
+
+Full pytest encountered WinError 5 on sandbox temporary directories and exited 1. No elevation. The second command passed 111 targeted tests with a cache warning. Used that fresh multi-root XML and a copy of the previous local frontend LCOV at .venv/cloud-check/frontend/coverage/lcov.info as fixtures. No hosted metric inferred. The fallback used existing combined local reports.
+
+PowerShell mapping tests passed for repository paths, multiple roots, preserved counts, invalid and ambiguous paths and missing line records. Both real report layouts mapped 32 Python and four frontend files. An ignored, local-only verification helper compared XML attributes except rewritten paths and LCOV after reversing SF prefixes. Counters matched. PyYAML BaseLoader parsed full and bootstrap YAML. Checked full SHA pins and secret placement and evaluated the trusted-job Boolean expression with nine cases covering main and feature pushes, manual dispatch, owner, fork, Dependabot actor and author, other actor and author. All matched expected policy. This simulation does not exercise the GitHub expression engine. actionlint unavailable. No dependency installation or system changes. Hosted execution still pending.

@@ -1,5 +1,7 @@
 name: B3c quality
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -17,6 +19,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13.18'
@@ -48,3 +51,62 @@ jobs:
             frontend/coverage/lcov.info
           if-no-files-found: error
           retention-days: 5
+
+  sonar:
+    name: SonarQube Cloud
+    needs: quality
+    if: >-
+      github.repository == 'YashKumar14/api-doctor' &&
+      github.actor != 'dependabot[bot]' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login == github.repository_owner &&
+        github.actor == github.repository_owner))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify Cloud binding and revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$SONAR_ORGANIZATION" = yash14-projects
+          test "$SONAR_PROJECT_KEY" = yash14-analysis
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          echo "Analyzing $EXPECTED_SHA"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: unit-coverage
+          path: ${{ runner.temp }}/unit-coverage
+      - name: Validate and map unit coverage
+        shell: pwsh
+        run: |
+          ./quality/test-prepare-sonar.ps1
+          ./quality/prepare-sonar.ps1 -InputRoot "$env:RUNNER_TEMP/unit-coverage" -OutputRoot "$env:RUNNER_TEMP/normalized"
+      - name: Scan and wait for the configured gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >-
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
+            -Dsonar.python.coverage.reportPaths=${{ runner.temp }}/normalized/coverage.xml
+            -Dsonar.javascript.lcov.reportPaths=${{ runner.temp }}/normalized/lcov.info
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+      - name: Record required acceptance review
+        if: always()
+        run: |
+          echo 'Review the Cloud gate, analyzed SHA, coverage imports and new-code conditions before acceptance.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Missing metrics or ignored small-change conditions block release even when the configured gate passes.' >> "$GITHUB_STEP_SUMMARY"
