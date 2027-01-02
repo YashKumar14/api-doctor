@@ -1,6 +1,6 @@
 # Development progress
 
-Last updated: 2026-12-31 (IST date). Target submission: 2027-01-23.
+Last updated: 2027-01-02 (IST date). Target submission: 2027-01-23.
 
 ## Verified setup
 - [x] Public GitHub repository created with initial README and MIT license.
@@ -9,6 +9,7 @@ Last updated: 2026-12-31 (IST date). Target submission: 2027-01-23.
 - [x] Shared project instructions, goals, plan, requirements draft and evidence index initialized in this change.
 
 ## Current stage: Build
+- [x] AD-V10-PLAN-001 — [V10 gap analysis and phased plan](docs/v10-plan.md), [static evidence](evidence/02-plan.md#ad-v10-plan-001). Planning only. Keep B3c acceptance first. V10.1 extends the existing Query integration after verified B3c integration. B4 remains separate.
 - [x] U1 — Reviewed MVP stories, risks, acceptance checks and proposed defaults. See [Understand evidence](evidence/01-understand.md).
 - [x] U2 — Participant approved all six MVP defaults. See [approved requirements](docs/requirements.md) and [approval evidence](evidence/01-understand.md).
 - [x] P1 — Drafted [architecture](docs/architecture.md) and [Plan evidence](evidence/02-plan.md) for review.
