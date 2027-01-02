@@ -193,3 +193,42 @@ API and DB healthy. Workers restarted with 0600 sockets, networking disabled and
 - [ ] Confirm one Send in Local demo, unchecked result, reload history, switch projects, verify isolation and return. Check archive and restore with disposable data.
 - [ ] As Admin inspect users, roles, assignments and audit attribution. As a test Viewer confirm management and Send denied. Exercise password change on a disposable account, logout and session expiry.
 - [ ] Record acceptance and unresolved issues. Repeat required hosted, local and Sonar checks on the participant-approved final commit before merge.
+
+## AD-B3C-SONAR-001
+
+2027-01-02 IST · Codex IDE, model unknown. Follow-up to AD-B3C-VER-002. git status -sb, git branch -avv, git rev-parse HEAD and git ls-remote --heads origin main feature/b3c-auth-rbac feature/b4-diagnosis confirmed clean initial B3c ae09d916a6634d2f0f22a0ac704de36cf49ba3a1, main 42b8d9bfd5d7116428ef8b0d0062b8abd94f4f34 and diagnosis a0b394bddd1846a0c448f401fd338e09eb980c20. GitHub fetch_pr and fetch_commit_workflow_runs showed open draft PR #1 and [successful quality run 53286744059](https://github.com/YashKumar14/api-doctor/actions/runs/53286744059) for ae09d91. Hosted results exclude the local proposal. No application source changes.
+
+### Sonar preflight
+
+Ran the resource checks in the [local guide](../docs/sonarqube-local.md) using Docker Desktop. Linux x86_64, 12 virtual CPUs, VM 7.60 GiB with 6.65 GiB initially available. Windows total 15.68 GiB, free 2.53 GiB initially and 2.46 GiB on recheck. C drive about 102 GiB free, Docker overlay 952 GiB available. Four application containers initially used about 167 MiB combined. Host and VM memory are not additive. Linux fs.file-max 794247 exceeds 131072. vm.max_map_count was 262144 twice, below 524288. Port 9000 had no listener. No system changes, paid services, server start, scanner execution or credentials.
+
+Queried Docker Hub v2 repositories/library/sonarqube/tags and repositories/sonarsource/sonar-scanner-cli/tags with Invoke-RestMethod. Pinned Community Build 26.12.0.136340 and scanner image 12.5.0.4351_8.5.0 by matching registry digests. docker compose -p api-doctor-sonar -f quality/compose.sonar.yaml --profile analysis config --quiet exited 0. PowerShell parser accepted all four guide blocks. Startup, image execution, report import and runtime compatibility remain unverified.
+
+git merge-base --is-ancestor main HEAD passed. git clone --no-hardlinks --no-checkout --local . .venv/sonar-main succeeded after a sandbox signal-pipe denial. git -C .venv/sonar-main checkout --detach 42b8d9bfd5d7116428ef8b0d0062b8abd94f4f34 produced a clean copy with matching main tree d2f5d1b19289ebd033c4218ea74cc49326acfb91. Git baseline only. **Sonar analyzed SHA, analysis IDs, overall and new metrics, issue counts, vulnerabilities, hotspots, duplication and configured gate are all unavailable.** No screenshots of a dashboard exist.
+
+### Local reruns
+
+Reused VER-002 tools and dependencies. Ran the following from the root with the modified storage verifier in its randomly named project, separate from the running app.
+
+~~~powershell
+.venv\Scripts\python -m pip check
+.venv\Scripts\ruff check backend demo-api tests
+.venv\Scripts\python -m mypy --strict --platform linux --follow-imports=silent backend/storage backend/auth backend/api.py backend/settings.py backend/correlation.py
+.venv\Scripts\alembic -c backend/alembic.ini upgrade head --sql | Out-Null
+$env:COVERAGE_FILE='.venv/.coverage-sonar'
+.venv\Scripts\python -m pytest -q --cov=backend --cov=demo-api --cov-report=term-missing
+pwsh -NoProfile -File .\tests\storage\verify.ps1
+.venv\Scripts\python -m coverage combine --append --keep .venv/pgcov/.coverage.postgres .venv/pgcov/.coverage.auth
+.venv\Scripts\python -m coverage xml -o .venv/coverage.xml
+.venv\Scripts\python -m coverage report
+node quality/node_modules/eslint/bin/eslint.js --config quality/eslint.config.mjs "frontend/*.{ts,tsx}"
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test -- --coverage --coverage.reporter=lcov --coverage.reporter=text --coverage.reportsDirectory=node_modules/.coverage
+npm.cmd --prefix frontend run build
+pwsh -NoProfile -File quality/prepare-sonar.ps1
+~~~
+
+- pip check, Ruff, strict mypy (23 files) and offline SQL passed. pytest 164 passed with TestClient deprecation warning. Storage and auth each passed one integration suite. Upgrade, drift, restore, downgrade, worker recovery, API stop/restart and teardown succeeded. Initial combine by directory found no data because the host filename prefix differed. Combining both fresh files explicitly succeeded. Host 1371/1905, combined 1664/1905 statements (87.35%).
+- ESLint, TypeScript, Vitest 15/15 and Vite build passed with existing dependency warnings. LCOV and V8 summary showed 240/271 lines (88.56%), 257/298 statements (86.24%), 187/245 branches (76.32%) and 87/109 functions (79.81%).
+- Mapped 32 XML and four LCOV files to tracked paths. PowerShell compared XML packages and LCOV after reversing only the source prefix. All counters unchanged. An independent Python check intersected git diff --unified=0 main...HEAD added line ranges with XML line hits and LCOV DA records. Among instrumented changed lines only, Python 758/803 and frontend 239/270 had hits. Changed migrations 0002.py, 0003.py and frontend/main.tsx have no line records. Do not use this partial line count for Sonar new-code acceptance.
+- Inline Node Playwright with local Chrome, isolated signed-out session, no credentials. At 320, 375, 768 and 1280 px by 720, document width equaled viewport width and both inputs had labels. Three Tab presses at 1280 focused username, password and submit with solid outlines. Full authenticated browser suite remains VER-002 evidence. No repeat against occupied port 8000. curl.exe -fsS http://127.0.0.1:8000/api/v1/health returned ok true. Both workers stayed up and API and database remained healthy.

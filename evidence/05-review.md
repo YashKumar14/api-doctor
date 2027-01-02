@@ -51,3 +51,25 @@ Codex via IDE and GitHub connector, model GPT-6. [Assessment and follow-ups](../
 - Medium, maintainability and operation. backend/settings.py bounds all twelve tunables. Fixed Host, port and worker constraints are deliberate. backend/api.py maps safe errors and correlates logs. auth/domain.py still orchestrates requests directly. Preserve authorization during later service extraction. Storage integrity and recovery verified on disposable data. Backend owner still needs representative audit/history plans, pool and concurrent reset measurements, shutdown under load and broader strict typing. Initial stopped containers recovered, root cause unknown.
 - Medium, delivery. Shared constraints, frontend lock and pinned workflow actions remain. Release owner to review floating Docker bases, apt and quality tooling transitive versions, dependency findings and clean-clone reproducibility. No unrelated upgrades. High, quality gate. Participant to supply approved free local Sonar setup and baseline, inspect report mapping, issues, hotspots and metrics before release.
 - Low, UI. Added targeted denial/loading retry and browser regressions in frontend/App.test.tsx and frontend/browser.mjs. Participant accessibility and manual workflow review pending. No V10 implementation. Hold draft PR, release and shell branching until final evidence and participant approval.
+
+## AD-B3C-SONAR-001
+
+2027-01-02 IST · Codex IDE, model unknown. [Execution evidence and commit](04-test.md#ad-b3c-sonar-001). These are reviewer findings. No Sonar issue list exists.
+
+| Priority | Area | Evidence and next owner |
+|---|---|---|
+| Release blocker | quality/compose.sonar.yaml and host | Below required kernel map count with limited Windows headroom. Participant to provide a compatible authorized Docker environment. Then run both scans, check period against blame and Git, inspect actual gate and all hotspots, fix verified findings and rerun. No automatic acceptance for missing metrics. |
+| Medium, addressed locally | sonar-project.properties and quality/prepare-sonar.ps1 | Windows XML root and frontend-relative LCOV paths could fail in Linux. Normalized copies now match tracked paths with identical counts. Source scope includes db, migrations, workers and UI. Release owner must verify server imports, including absent line data. |
+| Medium, follow-up | backend/storage/history.py, auth/admin.py and storage/schema.py | Disposable EXPLAIN ANALYZE on 53 runs returned 50 audit rows via backward ix_audit_retention in 0.107 ms and 51 history rows in 0.375 ms using revision index, tiny runs table scan and sort. Query selects representative keys and includes fixture lookup. No evidence for a new index at this size. Backend owner to measure high offsets, larger skewed histories and concurrent admin resets before tuning. |
+| Medium, partial | backend/storage/database.py, auth/domain.py and tests/storage/verify.ps1 | Pool defaults to four, no overflow, five-second wait, bounded statement and lock waits. Request authorization and result storage use separate transactions around IPC. Hashing during admin serialization still warrants profiling. New idle API stop returned 0 within 15 s and restart remained locked. Sustained in-flight shutdown and cancellation still need testing. |
+| Medium, open | Dockerfile, db/Dockerfile and quality/package.json | Application frontend has a lock, Python shared constraints and workflow action pins exist. Application base tags, apt and lint transitive dependencies remain mutable. Release owner to verify tool lock, image provenance, dependency advisories and clean build before release. Sonar images alone are pinned here. |
+| Low, partial | frontend/style.css and ui.tsx | Sign-in labels, tab order, outlines and width passed the automated sample. Participant still needs zoom, contrast, screen reader and signed-in long-name checks. |
+
+### Participant checklist still open
+
+Use http://127.0.0.1:8000/ with private accounts and disposable fixtures. Confirm current role mappings before testing.
+
+- [ ] Admin manages roles, users and membership. Inspect actor, outcome and time in audit. Archive blocks Send even for Admin, restore re-enables eligibility.
+- [ ] Developer and Tester each see only assigned projects. Check one permitted sample execution and reload history. Verify management denial and default Developer-only import versus Tester denial through supported APIs.
+- [ ] Viewer sees authorized history but cannot Send or administer. Verify a custom role loses access after revocation, including cached views and a project switch.
+- [ ] All roles check password change, expiry and logout, keyboard focus and narrow layouts. Record approval separately. Do not merge or start the shell branch until outstanding gates pass.
